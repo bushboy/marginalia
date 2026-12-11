@@ -239,10 +239,203 @@ a {
   margin-top: var(--space-4);
 }
 
+.stepper {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.stepper button {
+  border: 1px solid var(--hairline);
+  background: var(--paper-raised);
+  color: var(--ink-muted);
+  border-radius: var(--radius-md);
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+.stepper button.current {
+  border-color: var(--brand);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.stepper button.done {
+  color: var(--ink);
+}
+
+.stepper button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.dropzone {
+  margin: var(--space-2) 0 var(--space-4);
+  padding: var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--paper);
+}
+
+.dropzone.drag-over {
+  border-color: var(--brand);
+  background: var(--brand-tint);
+}
+
+.note-page {
+  max-width: 46rem;
+  padding: var(--space-8) var(--space-8) 7rem;
+}
+
+.note-page h1,
+.homework h2,
+.flag-list h2,
+.decision-panel h2,
+.amendment-list h2,
+.amendment-dialog h2 {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 32px;
+  line-height: 38px;
+}
+
+.homework h2,
+.flag-list h2,
+.decision-panel h2,
+.amendment-list h2,
+.amendment-dialog h2 {
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.note-status {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.note-page .field-label .source-text {
+  margin-top: var(--space-1);
+}
+
+.homework,
+.flag-list,
+.amendment-list {
+  margin-top: var(--space-8);
+}
+
+.decision-panel {
+  margin-top: var(--space-8);
+  padding: var(--space-4);
+  background: var(--clay-tint);
+  border: 1px solid var(--clay);
+  border-radius: var(--radius-lg);
+}
+
+.decision-panel h2,
+.flag-quote {
+  color: var(--clay);
+}
+
+.decision-card {
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  background: var(--paper-raised);
+  border-radius: var(--radius-md);
+}
+
+.quote-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.quote {
+  margin: 0 0 var(--space-2);
+}
+
+.source-tag {
+  display: block;
+  margin-bottom: var(--space-1);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+}
+
+.source-tag.written {
+  font-family: var(--font-hand);
+  font-size: 20px;
+  line-height: 24px;
+  font-weight: 500;
+  color: var(--clay);
+}
+
+.flag {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-4);
+  background: var(--clay-tint);
+  border-radius: var(--radius-sm);
+}
+
+.signed-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: var(--space-2);
+  color: var(--brand);
+  font-weight: 600;
+}
+
+.sign-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-8) calc(var(--space-8) * -1) calc(var(--space-8) * -1);
+  padding: var(--space-4) var(--space-8);
+  background: var(--paper);
+  border-top: 1px solid var(--hairline);
+}
+
+.amendment-dialog {
+  width: min(32rem, calc(100vw - 2rem));
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  background: var(--paper-raised);
+  color: var(--ink);
+}
+
+.amendment-dialog::backdrop {
+  background: rgba(30, 42, 46, 0.35);
+}
+
 @media (max-width: 800px) {
   .capture,
   .home,
+  .note-page,
   .site-header {
+    padding-left: var(--space-4);
+    padding-right: var(--space-4);
+  }
+
+  .quote-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .sign-bar {
+    margin-left: calc(var(--space-4) * -1);
+    margin-right: calc(var(--space-4) * -1);
     padding-left: var(--space-4);
     padding-right: var(--space-4);
   }

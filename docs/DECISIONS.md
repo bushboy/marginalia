@@ -48,7 +48,7 @@ Running log. The spec wins where it speaks. Entries here are choices it did not 
 
 ## 2026-12-11 — Judge capture
 
-**One screen for both sources.** SPEC §9.1 describes a four-step capture stepper. The demo screen shows the handwritten note and the voice recap together. A judge can use the sample for one and upload a file for the other, then confirm each reading. `?sample=1` loads both samples.
+**Capture stepper.** SPEC §9.1 is a five-step capture flow: written notes, confirm text, dictation, confirm transcript, create draft. The screen follows that order. A later step stays unavailable until the written text, and then the transcript, is confirmed. `?sample=1` still loads the sample note on the first step, and the dictation step can play the sample clip or take an upload.
 
 **Generated samples.** `apps/web/public/samples/sample-note.jpg` is a fictional page drawn in a handwriting font, with the planted lines from SPEC §11. `sample-dictation.webm` is a synthesized recap whose homework is a thought diary. Saved example results are keyed by the sha256 of those files and are used only when a live model call cannot run. They can be replaced with supplied files; the fallback hashes would then be regenerated.
 
@@ -61,5 +61,7 @@ Running log. The spec wins where it speaks. Entries here are choices it did not 
 **Weekly history.** Each client's signed notes sit one week apart, counting back from that client's next appointment: today for Client T., tomorrow for R., L., and M. Past appointments are in the seed so a signed note has an appointment. Client T. has no signed note for session 7.
 
 **HTTP client in the demo image.** `llm.py` imports `httpx` at startup. `google-genai` 3.9 depends on `httpx2` and only installs `httpx` as an extra, so `requirements-prod.txt` lists `httpx` itself. The dev requirements already had it for pytest.
+
+**Model deadline.** SPEC §7.4 sets a 45s model timeout. `gemini-3.8-flash` sends that value as `X-Server-Timeout` and answers 504 before a short JSON call returns. Calls use thinking level low, and the server deadline is the longer of the configured timeout and 120 seconds. One retry on a network error or HTTP 5xx stays.
 
 **When the seed runs.** `POST /api/session` creates the sandbox and seeds it. A second call in the same cookie does not insert again. A missing or unknown cookie starts a new sandbox. `GET /api/schedule` and `GET /api/clients/{id}` do the same when the cookie is empty or the sandbox has no clients yet. Reading a photo or a voice file still only creates the session row, so capture does not wait on the seed. The demo image must include `db/seed`, so `deployment/Dockerfile.agent` copies that directory.

@@ -79,15 +79,16 @@ def record_run(
     steps: list[dict],
     duration_ms: int,
     error: str | None = None,
+    dropped_items: int = 0,
 ) -> str:
     with psycopg.connect(settings.database_url) as conn:
         row = conn.execute(
             """
             insert into agent_runs
               (demo_session_id, kind, status, steps, dropped_items, error, duration_ms)
-            values (%s, %s, %s, %s, 0, %s, %s)
+            values (%s, %s, %s, %s, %s, %s, %s)
             returning id::text
             """,
-            (session_id, kind, status, Json(steps), error, duration_ms),
+            (session_id, kind, status, Json(steps), dropped_items, error, duration_ms),
         ).fetchone()
         return row[0]

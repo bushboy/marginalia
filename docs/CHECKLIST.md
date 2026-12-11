@@ -59,31 +59,31 @@ If a later phase slips, cut in this order: client timeline, amendment UI (the tr
 
 The product works here with pasted text, before any image or audio.
 
-- [ ] **C1.** Prompt files under `services/agent/app/prompts/` hold the merged `draft_note` prompt and a JSON schema with `$ref` / `$defs` inlined.
-- [ ] **C2.** `llm.py` is the only module that imports a provider SDK. `generate_json` uses structured output, times out at 45s, and retries once on a network error or HTTP 5xx.
-- [ ] **C3.** `POST /api/notes/draft` accepts `{ appointment_id, format, sources: { written, dictation } }`. Default format is SOAP. DAP is accepted.
-- [ ] **C4.** `validators.py` after draft: each flag quote is an exact substring of the named source after whitespace normalisation; unknown goals are dropped; section keys match the format with none extra; a missing section is `[Practitioner to complete]`. Dropped count is stored on `agent_runs`.
-- [ ] **C5.** The draft row stores body, homework, goals touched, flags, open questions, both source texts, and `status = draft`.
-- [ ] **C6.** Open questions use `kind` of `conflict`, `abbreviation`, `reflective`, or `missing`, with both quotes. Conflicts quote both sources and pick neither. Reflective lines stay out of the note body. The prompt asks the model to expand an abbreviation only when the sources make the meaning clear.
-- [ ] **C7.** `PATCH /api/notes/{id}` updates a draft's body and decisions. A signed note returns 409.
-- [ ] **C8.** `POST /api/notes/{id}/sign` returns 409 while any open question has no decision. Otherwise it sets `status = signed` and `signed_at`.
-- [ ] **C9.** `POST /api/notes/{id}/amendments` appends `{ body, reason }`.
-- [ ] **C10.** Pytest: update of a signed note fails; delete of a signed note fails; update or delete of an amendment fails; draft → signed succeeds; `set local app.allow_purge = 'on'` allows a sandbox delete in that transaction.
-- [ ] **C11.** Pytest for the draft validator: valid flag, fake quote, unknown goal, missing section, extra section key, quote checked against the named source.
-- [ ] **C12.** `/notes/[noteId]` renders one field per section. `[Practitioner to complete]` reads as an empty prompt. `DecisionPanel` shows conflicts side by side with Use written, Use dictation, Edit, and Leave out. `FlagList` shows verbatim quotes and a source tag. `SignBar` stays disabled, with a reason, until every question is resolved. Signed view shows the teal lock badge. Edit on a signed note opens `AmendmentDialog`.
-- [ ] **C13.** `/capture/[appointmentId]` can reach draft creation with typed text in both steps, so this phase is usable before Phase D.
+- [x] **C1.** Prompt files under `services/agent/app/prompts/` hold the merged `draft_note` prompt and a JSON schema with `$ref` / `$defs` inlined.
+- [x] **C2.** `llm.py` is the only module that imports a provider SDK. `generate_json` uses structured output and retries once on a network error or HTTP 5xx. The server deadline is 120 seconds for `gemini-3.8-flash` (see DECISIONS); the spec's 45s deadline returns 504.
+- [x] **C3.** `POST /api/notes/draft` accepts `{ appointment_id, format, sources: { written, dictation } }`. Default format is SOAP. DAP is accepted.
+- [x] **C4.** `validators.py` after draft: each flag quote is an exact substring of the named source after whitespace normalisation; unknown goals are dropped; section keys match the format with none extra; a missing section is `[Practitioner to complete]`. Dropped count is stored on `agent_runs`.
+- [x] **C5.** The draft row stores body, homework, goals touched, flags, open questions, both source texts, and `status = draft`.
+- [x] **C6.** Open questions use `kind` of `conflict`, `abbreviation`, `reflective`, or `missing`, with both quotes. Conflicts quote both sources and pick neither. Reflective lines stay out of the note body. The prompt asks the model to expand an abbreviation only when the sources make the meaning clear.
+- [x] **C7.** `PATCH /api/notes/{id}` updates a draft's body and decisions. A signed note returns 409.
+- [x] **C8.** `POST /api/notes/{id}/sign` returns 409 while any open question has no decision. Otherwise it sets `status = signed` and `signed_at`.
+- [x] **C9.** `POST /api/notes/{id}/amendments` appends `{ body, reason }`.
+- [x] **C10.** Pytest: update of a signed note fails; delete of a signed note fails; update or delete of an amendment fails; draft → signed succeeds; `set local app.allow_purge = 'on'` allows a sandbox delete in that transaction.
+- [x] **C11.** Pytest for the draft validator: valid flag, fake quote, unknown goal, missing section, extra section key, quote checked against the named source.
+- [x] **C12.** `/notes/[noteId]` renders one field per section. `[Practitioner to complete]` reads as an empty prompt. `DecisionPanel` shows conflicts side by side with Use written, Use dictation, Edit, and Leave out. `FlagList` shows verbatim quotes and a source tag. `SignBar` stays disabled, with a reason, until every question is resolved. Signed view shows the teal lock badge. Edit on a signed note opens `AmendmentDialog`.
+- [x] **C13.** `/capture/[appointmentId]` can reach draft creation with typed text in both steps, so this phase is usable before Phase D.
 
 ## Phase D — Handwriting and dictation
 
 - [x] **D1.** `apps/web/public/samples/sample-note.jpg` contains "↑ sleep", "SP rev'd — no change", homework "breathing 2×/day", a reflective line in the spirit of "felt pulled to reassure again — notice", and one safety-plan line that becomes the verbatim flag.
 - [x] **D2.** `apps/web/public/samples/sample-dictation.webm` sets homework as a thought diary, mentions a workplace trigger, and mentions progress on goal g1. The synthesized clip is about 40 seconds.
-- [ ] **D3.** `extract_written_note` returns text. Unreadable spans are `[illegible]`. The model is instructed not to guess them.
+- [x] **D3.** `extract_written_note` returns text. Unreadable spans are `[illegible]`. The model is instructed not to guess them.
 - [x] **D4.** `POST /api/capture/extract` accepts JPG, PNG, or HEIC up to 10 MB and returns `{ text, run_id, from_fallback }`. Bytes are not written to disk or the database.
 - [x] **D5.** `POST /api/capture/transcribe` accepts the recording or the sample clip and returns `{ transcript, run_id, from_fallback }`. Audio is discarded after the call.
-- [ ] **D6.** Capture stepper: Written notes → Confirm text → Dictation → Confirm transcript → Create draft. Nothing advances until "Text is correct" or the transcript is confirmed.
-- [ ] **D7.** `ImageDropzone` supports drag-drop, file pick, and camera capture. `?sample=1` shows the sample note already loaded.
-- [ ] **D8.** `Recorder` has start, stop, re-record, and a 3-minute cap, plus "Play sample dictation" and "Type instead".
-- [ ] **D9.** Confirm screens highlight `[illegible]` and leave the text editable.
+- [x] **D6.** Capture stepper: Written notes → Confirm text → Dictation → Confirm transcript → Create draft. Nothing advances until "Text is correct" or the transcript is confirmed.
+- [x] **D7.** `ImageDropzone` supports drag-drop, file pick, and camera capture. `?sample=1` shows the sample note already loaded.
+- [x] **D8.** `Recorder` has start, stop, re-record, and a 3-minute cap, plus "Play sample dictation" and "Type instead".
+- [x] **D9.** Confirm screens highlight `[illegible]` and leave the text editable.
 
 ## Phase E — Prep brief
 

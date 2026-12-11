@@ -20,6 +20,14 @@ def _disable_model(monkeypatch):
     monkeypatch.setattr(settings, "llm_model", "unset")
 
 
+def test_extract_prompt_marks_unreadable_spans():
+    prompt = (Path(__file__).resolve().parents[1] / "app" / "prompts" / "extract_written_note.txt").read_text(
+        encoding="utf-8"
+    )
+    assert "[illegible]" in prompt
+    assert "Do not guess" in prompt
+
+
 def test_extract_rejects_a_text_file():
     with TestClient(app) as client:
         response = client.post(

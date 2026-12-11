@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AgentStatus } from "@/components/AgentStatus";
+import { SampleSessionLink } from "@/components/SampleSessionLink";
 
 export default function Home() {
   return (
@@ -11,9 +12,7 @@ export default function Home() {
         the next session.
       </p>
       <div className="home-actions">
-        <Link className="button primary" href="/capture?sample=1">
-          Try the sample session
-        </Link>
+        <SampleSessionLink />
         <Link className="button secondary" href="/capture">
           Upload a note and a voice file
         </Link>

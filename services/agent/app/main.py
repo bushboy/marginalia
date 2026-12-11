@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.capture import router as capture_router
 from app.migrate import apply_migrations
+from app.notes import router as notes_router
 from app.practice import router as practice_router
 from app.settings import settings
 
@@ -19,6 +20,7 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Marginalia agent", lifespan=lifespan)
 app.include_router(capture_router)
 app.include_router(practice_router)
+app.include_router(notes_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.cors_origin],

@@ -1,10 +1,12 @@
-"use client";
+﻿"use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { extractNote, transcribeRecap } from "@/lib/api";
+import { draftNote, extractNote, transcribeRecap } from "@/lib/api";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_RECORD_SECONDS = 180;
+const STEPS = ["Written notes", "Confirm text", "Dictation", "Confirm transcript", "Create draft"];
 
 type NoteState = {
   file: File | null;
@@ -81,9 +83,14 @@ function markedText(value: string) {
   );
 }
 
-export function CaptureDesk() {
+export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
+  const router = useRouter();
   const [note, setNote] = useState<NoteState>(emptyNote);
   const [voice, setVoice] = useState<VoiceState>(emptyVoice);
+  const [drafting, setDrafting] = useState(false);
+  const [draftError, setDraftError] = useState("");
+  const [step, setStep] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const recordTimer = useRef<number | null>(null);
   const chunks = useRef<Blob[]>([]);
@@ -225,6 +232,7 @@ export function CaptureDesk() {
         text: result.text || "",
         fallback: result.from_fallback,
       }));
+      setStep(1);
     } catch (error) {
       setNote((current) => ({
         ...current,
@@ -253,6 +261,7 @@ export function CaptureDesk() {
         transcript: result.transcript || "",
         fallback: result.from_fallback,
       }));
+      setStep(3);
     } catch (error) {
       setVoice((current) => ({
         ...current,
@@ -274,6 +283,27 @@ export function CaptureDesk() {
       fallback: false,
       error: "",
     }));
+  }
+
+  async function playSampleDictation() {
+    try {
+      const file =
+        voice.sample && voice.file
+          ? voice.file
+          : await fetchSample("/samples/sample-dictation.webm", "sample-dictation.webm", "audio/webm");
+      if (!(voice.sample && voice.file)) {
+        takeVoice(file, true);
+      } else {
+        setVoice((current) => ({ ...current, error: "" }));
+      }
+      const player = new Audio(URL.createObjectURL(file));
+      await player.play();
+    } catch (error) {
+      setVoice((current) => ({
+        ...current,
+        error: error instanceof Error ? error.message : "The sample dictation could not be played.",
+      }));
+    }
   }
 
   async function startRecording() {
@@ -341,12 +371,59 @@ export function CaptureDesk() {
 
   const clock = `${Math.floor(voice.seconds / 60)}:${String(voice.seconds % 60).padStart(2, "0")}`;
   const ready = note.confirmed && voice.confirmed;
+  const recordLabel = voice.recording
+    ? `Stop ${clock}`
+    : voice.file && !voice.sample && !voice.typed
+      ? "Re-record"
+      : "Record";
+  const reachable = note.confirmed ? (voice.transcript.trim() ? (voice.confirmed ? 4 : 3) : 2) : note.text.trim() ? 1 : 0;
+
+  function acceptNoteFile(file: File | undefined) {
+    if (!file) {
+      return;
+    }
+    takeNote(file, false);
+  }
+
+  async function createDraft() {
+    if (!appointmentId) {
+      return;
+    }
+    setDrafting(true);
+    setDraftError("");
+    try {
+      const created = await draftNote({
+        appointment_id: appointmentId,
+        sources: { written: note.text, dictation: voice.transcript },
+      });
+      router.push(`/notes/${created.id}`);
+    } catch (error) {
+      setDraftError(error instanceof Error ? error.message : "The draft could not be created.");
+      setDrafting(false);
+    }
+  }
 
   return (
     <div className="capture-desk">
-      <div className="capture-grid">
+      <ol className="stepper" aria-label="Capture steps">
+        {STEPS.map((label, index) => (
+          <li key={label}>
+            <button
+              type="button"
+              className={index === step ? "current" : index < step ? "done" : ""}
+              aria-current={index === step ? "step" : undefined}
+              disabled={index > reachable}
+              onClick={() => setStep(index)}
+            >
+              {label}
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {step === 0 ? (
         <section className="source-card" aria-labelledby="note-heading">
-          <h2 id="note-heading">Handwritten note</h2>
+          <h2 id="note-heading">Written notes</h2>
           <div className="source-actions">
             <button type="button" className="button secondary" onClick={() => void useSampleNote()}>
               Use the sample note
@@ -360,9 +437,7 @@ export function CaptureDesk() {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  if (file) {
-                    takeNote(file, false);
-                  }
+                  acceptNoteFile(file);
                 }}
               />
             </label>
@@ -376,21 +451,37 @@ export function CaptureDesk() {
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   event.target.value = "";
-                  if (file) {
-                    takeNote(file, false);
-                  }
+                  acceptNoteFile(file);
                 }}
               />
             </label>
           </div>
-          {note.sample ? <p className="sample-label">Sample note</p> : null}
-          {note.file && !note.sample ? <p className="file-name">{note.file.name}</p> : null}
-          {note.previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img className="note-preview" src={note.previewUrl} alt="Handwritten note to be read" />
-          ) : (
-            <p className="empty-source">No note selected yet.</p>
-          )}
+          <div
+            className={dragOver ? "dropzone drag-over" : "dropzone"}
+            onDragEnter={(event) => {
+              event.preventDefault();
+              setDragOver(true);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragOver(true);
+            }}
+            onDragLeave={() => setDragOver(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragOver(false);
+              acceptNoteFile(event.dataTransfer.files?.[0]);
+            }}
+          >
+            {note.sample ? <p className="sample-label">Sample note</p> : null}
+            {note.file && !note.sample ? <p className="file-name">{note.file.name}</p> : null}
+            {note.previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img className="note-preview" src={note.previewUrl} alt="Handwritten note to be read" />
+            ) : (
+              <p className="empty-source">Drop a photo here, or choose a file.</p>
+            )}
+          </div>
           <button
             type="button"
             className="button primary"
@@ -399,51 +490,77 @@ export function CaptureDesk() {
           >
             {note.busy ? "Reading the note" : "Read this note"}
           </button>
-          <label className="field-label" htmlFor="note-text">
-            Text the agent read
-          </label>
-          <textarea
-            id="note-text"
-            className="source-text"
-            value={note.text}
-            onChange={(event) =>
-              setNote((current) => ({
-                ...current,
-                text: event.target.value,
-                confirmed: false,
-              }))
-            }
-            rows={8}
-          />
-          {note.text.includes("[illegible]") ? (
-            <p className="marked-preview">{markedText(note.text)}</p>
-          ) : null}
           {note.fallback ? (
             <p className="fallback-label">Saved example result (live model unavailable)</p>
           ) : null}
           {note.error ? <p className="form-error">{note.error}</p> : null}
+          <p className="confirm-state" aria-live="polite">
+            {note.busy ? "Reading the handwritten note." : ""}
+          </p>
           <button
             type="button"
-            className="button primary"
-            onClick={() => setNote((current) => ({ ...current, confirmed: true }))}
-            disabled={!note.text.trim() || note.confirmed}
+            className="button secondary"
+            disabled={!note.text.trim()}
+            onClick={() => setStep(1)}
           >
-            Text is correct
+            Continue
           </button>
+        </section>
+      ) : null}
+
+      {step === 1 ? (
+        <section className="source-card" aria-labelledby="confirm-note-heading">
+          <h2 id="confirm-note-heading">Confirm text</h2>
+          {note.text.includes("[illegible]") ? (
+            <p className="marked-preview">{markedText(note.text)}</p>
+          ) : null}
+          <label className="field-label" htmlFor="note-text">
+            Text the agent read
+            <textarea
+              id="note-text"
+              className="source-text"
+              value={note.text}
+              onChange={(event) =>
+                setNote((current) => ({
+                  ...current,
+                  text: event.target.value,
+                  confirmed: false,
+                }))
+              }
+              rows={8}
+            />
+          </label>
+          {note.fallback ? (
+            <p className="fallback-label">Saved example result (live model unavailable)</p>
+          ) : null}
+          <div className="source-actions">
+            <button type="button" className="button secondary" onClick={() => setStep(0)}>
+              Back
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              onClick={() => {
+                setNote((current) => ({ ...current, confirmed: true }));
+                setStep(2);
+              }}
+              disabled={!note.text.trim()}
+            >
+              Text is correct
+            </button>
+          </div>
           <p className="confirm-state" aria-live="polite">
-            {note.busy
-              ? "Reading the handwritten note."
-              : note.confirmed
-                ? "Handwritten note confirmed."
-                : ""}
+            {note.confirmed ? "Handwritten note confirmed." : "Confirm the reading before the dictation."}
           </p>
         </section>
+      ) : null}
 
+      {step === 2 ? (
         <section className="source-card" aria-labelledby="voice-heading">
-          <h2 id="voice-heading">Voice recap</h2>
+          <h2 id="voice-heading">Dictation</h2>
           <div className="source-actions">
-            <button type="button" className="button secondary" onClick={() => void useSampleVoice()}>
-              Use the sample dictation
+            <button type="button" className="button secondary" onClick={() => void playSampleDictation()}>
+              Play sample dictation
             </button>
             <label className="button secondary">
               Upload a voice file
@@ -460,15 +577,13 @@ export function CaptureDesk() {
                 }}
               />
             </label>
-            {voice.recording ? (
-              <button type="button" className="button secondary" onClick={stopRecording}>
-                Stop {clock}
-              </button>
-            ) : (
-              <button type="button" className="button secondary" onClick={() => void startRecording()}>
-                Record
-              </button>
-            )}
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => (voice.recording ? stopRecording() : void startRecording())}
+            >
+              {recordLabel}
+            </button>
             <button type="button" className="button secondary" onClick={startTyping}>
               Type instead
             </button>
@@ -477,11 +592,30 @@ export function CaptureDesk() {
           {voice.previewUrl && !voice.typed ? (
             <audio className="voice-player" controls src={voice.previewUrl} />
           ) : null}
-          {voice.file && !voice.sample && !voice.typed ? (
-            <p className="file-name">{voice.file.name}</p>
-          ) : null}
+          {voice.file && !voice.sample && !voice.typed ? <p className="file-name">{voice.file.name}</p> : null}
           {!voice.file && !voice.typed ? <p className="empty-source">No voice file selected yet.</p> : null}
-          {voice.typed ? null : (
+          <p className="confirm-state" aria-live="polite">
+            {voice.recording ? `Recording ${clock}. The limit is 3 minutes.` : "Recording stops at 3 minutes."}
+          </p>
+          {voice.typed ? (
+            <label className="field-label" htmlFor="voice-type">
+              Typed recap
+              <textarea
+                id="voice-type"
+                className="source-text"
+                value={voice.transcript}
+                onChange={(event) =>
+                  setVoice((current) => ({
+                    ...current,
+                    transcript: event.target.value,
+                    confirmed: false,
+                    typed: true,
+                  }))
+                }
+                rows={8}
+              />
+            </label>
+          ) : (
             <button
               type="button"
               className="button primary"
@@ -491,51 +625,90 @@ export function CaptureDesk() {
               {voice.busy ? "Transcribing" : "Transcribe this recap"}
             </button>
           )}
-          <label className="field-label" htmlFor="voice-text">
-            {voice.typed ? "Typed recap" : "Transcript the agent heard"}
-          </label>
-          <textarea
-            id="voice-text"
-            className="source-text"
-            value={voice.transcript}
-            onChange={(event) =>
-              setVoice((current) => ({
-                ...current,
-                transcript: event.target.value,
-                confirmed: false,
-                typed: current.typed || !current.file,
-              }))
-            }
-            rows={8}
-          />
           {voice.fallback ? (
             <p className="fallback-label">Saved example result (live model unavailable)</p>
           ) : null}
           {voice.error ? <p className="form-error">{voice.error}</p> : null}
-          <button
-            type="button"
-            className="button primary"
-            onClick={() => setVoice((current) => ({ ...current, confirmed: true }))}
-            disabled={!voice.transcript.trim() || voice.confirmed}
-          >
-            Text is correct
-          </button>
+          <div className="source-actions">
+            <button type="button" className="button secondary" onClick={() => setStep(1)}>
+              Back
+            </button>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={!voice.transcript.trim()}
+              onClick={() => setStep(3)}
+            >
+              Continue
+            </button>
+          </div>
+        </section>
+      ) : null}
+
+      {step === 3 ? (
+        <section className="source-card" aria-labelledby="confirm-voice-heading">
+          <h2 id="confirm-voice-heading">Confirm transcript</h2>
+          <label className="field-label" htmlFor="voice-text">
+            {voice.typed ? "Typed recap" : "Transcript the agent heard"}
+            <textarea
+              id="voice-text"
+              className="source-text"
+              value={voice.transcript}
+              onChange={(event) =>
+                setVoice((current) => ({
+                  ...current,
+                  transcript: event.target.value,
+                  confirmed: false,
+                }))
+              }
+              rows={8}
+            />
+          </label>
+          {voice.fallback ? (
+            <p className="fallback-label">Saved example result (live model unavailable)</p>
+          ) : null}
+          <div className="source-actions">
+            <button type="button" className="button secondary" onClick={() => setStep(2)}>
+              Back
+            </button>
+            <button
+              type="button"
+              className="button primary"
+              disabled={!voice.transcript.trim()}
+              onClick={() => {
+                setVoice((current) => ({ ...current, confirmed: true }));
+                setStep(4);
+              }}
+            >
+              Text is correct
+            </button>
+          </div>
           <p className="confirm-state" aria-live="polite">
-            {voice.recording
-              ? `Recording ${clock}. The limit is 3 minutes.`
-              : voice.busy
-                ? "Transcribing the voice recap."
-                : voice.confirmed
-                  ? "Voice recap confirmed."
-                  : ""}
+            {voice.confirmed ? "Voice recap confirmed." : "Confirm the transcript before the draft."}
           </p>
         </section>
-      </div>
-      <p className="ready-line" aria-live="polite">
-        {ready
-          ? "Both sources are confirmed."
-          : "Confirm both readings when they match what you meant."}
-      </p>
+      ) : null}
+
+      {step === 4 ? (
+        <section className="source-card" aria-labelledby="draft-heading">
+          <h2 id="draft-heading">Create draft</h2>
+          <p className="ready-line">Both sources are confirmed.</p>
+          {appointmentId ? (
+            <button type="button" className="button primary" onClick={() => void createDraft()} disabled={drafting || !ready}>
+              {drafting ? "Drafting the note" : "Create draft"}
+            </button>
+          ) : (
+            <p className="ready-line">Open today&apos;s session to turn these readings into a draft.</p>
+          )}
+          {draftError ? <p className="form-error">{draftError}</p> : null}
+          <p className="confirm-state" aria-live="polite">
+            {drafting ? "Drafting the note from the two confirmed readings." : ""}
+          </p>
+          <button type="button" className="button secondary" onClick={() => setStep(3)}>
+            Back
+          </button>
+        </section>
+      ) : null}
     </div>
   );
 }
