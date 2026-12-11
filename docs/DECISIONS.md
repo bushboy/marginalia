@@ -22,6 +22,10 @@ Running log. The spec wins where it speaks. Entries here are choices it did not 
 
 **Prep orchestration.** The first prep implementation calls the two database tools in code, then `generate_json` once, and logs those steps. SPEC §7.1 already allows this when tool calling is unreliable. A model-driven loop of at most 4 calls is checklist E8.
 
+**Reading a brief does not call the model.** SPEC §8 lists only `POST /api/appointments/{id}/prep-brief`. The page also `GET`s the newest stored brief for that appointment, so a refresh does not spend another model call. Regenerate is the POST, and it stores a new row.
+
+**Prepare follows signed history.** `has_signed_note` on the schedule is a signed note for that appointment. The landing page shows Prepare when the client has any signed note, so today's session can be prepared from earlier notes. The schedule adds `has_signed_history` for that. The timeline lists notes, including drafts, with amendments under the note, and appointments, newest first.
+
 **Modality.** The draft payload includes `modality: "in-person"`. The appointments table has no modality column. Every seeded session is in person.
 
 **Uploads.** JPG, PNG, and HEIC up to 10 MB, per SPEC US-2. PROMPTS §2b also mentions PDF. PDF is not accepted.
@@ -65,3 +69,15 @@ Running log. The spec wins where it speaks. Entries here are choices it did not 
 **Model deadline.** SPEC §7.4 sets a 45s model timeout. `gemini-3.8-flash` sends that value as `X-Server-Timeout` and answers 504 before a short JSON call returns. Calls use thinking level low, and the server deadline is the longer of the configured timeout and 120 seconds. One retry on a network error or HTTP 5xx stays.
 
 **When the seed runs.** `POST /api/session` creates the sandbox and seeds it. A second call in the same cookie does not insert again. A missing or unknown cookie starts a new sandbox. `GET /api/schedule` and `GET /api/clients/{id}` do the same when the cookie is empty or the sandbox has no clients yet. Reading a photo or a voice file still only creates the session row, so capture does not wait on the seed. The demo image must include `db/seed`, so `deployment/Dockerfile.agent` copies that directory.
+
+## 2026-12-11 — Prep brief
+
+**Live brief for Client M.** `POST /api/appointments/{id}/prep-brief` for tomorrow's session 6, model `gemini-3.8-flash`. Goal g3, "Join a weekly community class in the new neighbourhood", came back `not_discussed` with no source notes. `data_gaps` included that no note mentions a community class. Dropped items were 0. Regenerate stored a second brief and marked g3 `not_discussed` again. That is prompt test 7 for this client. Prompt test 6, amended wording, is covered by Client R.'s seed: the session 3 amendment is sent with the note, and a quote that exists only in the amendment is kept.
+
+## 2026-12-11 — Limits and fallbacks
+
+**Sample text key.** The draft fallback file is named by the sha256 of the UTF-8 JSON `{"dictation","written"}` with sorted keys and no extra space. Those strings are the saved extract and transcript. Confirming the samples without editing hits the file. One changed character does not.
+
+**Sample note starts from the appointment.** SPEC §9.1 puts "Try with sample note" in the hero. The link is labelled "Capture note" and sits on today's Client T. row, under that time and name. It still opens the capture screen with the sample loaded, where "Use the sample note" is also available. The capture screen repeats the client, session, and time. The hero keeps "Explore the practice".
+
+**When a saved example is served.** A configured model is called first. The saved example is used when that call fails or times out and the input is the sample image, the sample audio, or those exact confirmed texts. A successful call is returned as live, including for the sample files. If no key is configured, the same three samples return the saved example without a model call, and any other input is refused. That keeps the demo usable when the key is absent. A session past `MAX_MODEL_CALLS_PER_SESSION` gets 429 and does not receive the saved example. The attempt is logged as `rate_limited`. Schedule, client, and timeline reads do not increment `model_calls`. The note screen shows "Saved example result (live model unavailable)" when the draft response came from the saved example.

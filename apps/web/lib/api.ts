@@ -45,6 +45,7 @@ export type ScheduleRow = {
   alias: string;
   session_number: number;
   has_signed_note: boolean;
+  has_signed_history: boolean;
 };
 
 export type OpenQuestion = {
@@ -84,6 +85,7 @@ export type NoteRecord = {
   status: "draft" | "signed";
   signed_at: string | null;
   amendments: Amendment[];
+  from_fallback?: boolean;
 };
 
 async function sendJson<T>(path: string, method: string, body?: unknown): Promise<T> {
@@ -111,6 +113,13 @@ async function sendJson<T>(path: string, method: string, body?: unknown): Promis
 
 export function openSession() {
   return sendJson<{ session_id: string; seeded: boolean }>("/api/session", "POST");
+}
+
+let opening: Promise<{ session_id: string; seeded: boolean }> | null = null;
+
+export function ensureSession() {
+  opening ??= openSession();
+  return opening;
 }
 
 export function getSchedule(date: string) {
@@ -142,4 +151,121 @@ export function signNote(noteId: string) {
 
 export function addAmendment(noteId: string, input: { body: string; reason: string }) {
   return sendJson<Amendment>(`/api/notes/${noteId}/amendments`, "POST", input);
+}
+
+export type CitedItem = { text: string; source_note_ids: string[] };
+
+export type PrepSource = {
+  id: string;
+  session_number: number;
+  session_date: string;
+};
+
+export type PrepBriefRecord = {
+  id: string;
+  run_id: string | null;
+  dropped_items: number;
+  alias: string;
+  session_number: number;
+  session_date: string;
+  starts_at: string;
+  goals: { id: string; text: string }[];
+  brief: {
+    summary: { text: string; source_note_ids: string[] };
+    themes: CitedItem[];
+    goals_progress: {
+      goal_id: string;
+      status: "progressing" | "stalled" | "not_discussed" | "unclear";
+      text: string;
+      source_note_ids: string[];
+    }[];
+    homework_followup: { text: string; assigned_in_note_id: string }[];
+    practitioner_flags: { quote: string; source_note_id: string; date: string }[];
+    open_threads: CitedItem[];
+    suggested_focus: CitedItem[];
+    data_gaps: string[];
+  };
+  sources: PrepSource[];
+};
+
+export async function getPrepBrief(appointmentId: string): Promise<PrepBriefRecord | null> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/appointments/${appointmentId}/prep-brief`);
+  } catch {
+    throw new Error("The agent is unavailable. Check that it is running, then try again.");
+  }
+  if (response.status === 404) {
+    const payload = (await response.json()) as ErrorBody;
+    if (payload.error?.code === "not_found" && payload.error.message.startsWith("No prep brief")) {
+      return null;
+    }
+    throw new Error(payload.error?.message || "That session is not in this practice.");
+  }
+  let payload: PrepBriefRecord & ErrorBody;
+  try {
+    payload = (await response.json()) as PrepBriefRecord & ErrorBody;
+  } catch {
+    throw new Error("The agent returned a response that could not be read.");
+  }
+  if (!response.ok) {
+    throw new Error(payload.error?.message || "The brief could not be read.");
+  }
+  return payload;
+}
+
+export function createPrepBrief(appointmentId: string) {
+  return sendJson<PrepBriefRecord>(`/api/appointments/${appointmentId}/prep-brief`, "POST");
+}
+
+export type AgentStep = { tool: string; summary: string; ms: number };
+
+export type AgentRun = {
+  id: string;
+  kind: string;
+  status: string;
+  steps: AgentStep[];
+  dropped_items: number;
+  duration_ms: number | null;
+  created_at: string;
+};
+
+export type TimelineAmendment = {
+  id: string;
+  body: string;
+  reason: string;
+  created_at: string;
+};
+
+export type TimelineEntry =
+  | {
+      kind: "note";
+      id: string;
+      session_number: number;
+      session_date: string;
+      status: "draft" | "signed";
+      format: string;
+      excerpt: string;
+      appointment_id: string | null;
+      amendments: TimelineAmendment[];
+    }
+  | {
+      kind: "appointment";
+      id: string;
+      starts_at: string;
+      session_number: number;
+      status: string;
+    };
+
+export type Timeline = {
+  client: { id: string; alias: string; presenting_problem: string };
+  entries: TimelineEntry[];
+};
+
+export function getAgentRuns(limit = 20) {
+  return sendJson<AgentRun[]>(`/api/agent-runs?limit=${limit}`, "GET");
+}
+
+export function getTimeline(clientId: string) {
+  return sendJson<Timeline>(`/api/clients/${clientId}/timeline`, "GET");
 }

@@ -9,7 +9,7 @@ from fastapi import APIRouter, Cookie, Request
 from fastapi.responses import JSONResponse
 from psycopg.types.json import Json
 
-from app import llm
+from app import fallbacks, llm
 from app.cookies import attach_session
 from app.seed import PRACTICE_TZ
 from app.settings import settings
@@ -240,7 +240,49 @@ async def create_draft(
             _error(404, "not_found", "That session is not in this practice."),
             session_id,
         )
+    saved = fallbacks.lookup_texts(written, dictation)
+
+    async def serve_saved(reason: str, ms: int) -> JSONResponse:
+        goal_ids = {goal["id"] for goal in appointment["goals"] if isinstance(goal, dict) and "id" in goal}
+        draft, dropped = validate_draft(
+            saved,
+            note_format=note_format,
+            written=written,
+            dictation=dictation,
+            goal_ids=goal_ids,
+        )
+        note_id = await asyncio.to_thread(
+            _insert_draft,
+            session_id,
+            appointment,
+            {"written": written, "dictation": dictation},
+            draft,
+        )
+        run_id = await asyncio.to_thread(
+            record_run,
+            session_id,
+            "draft",
+            "fallback",
+            [
+                {
+                    "tool": "draft_note",
+                    "summary": "Used the saved example because the live model was unavailable.",
+                    "ms": ms,
+                }
+            ],
+            ms,
+            reason,
+            dropped,
+        )
+        note = await asyncio.to_thread(_load_note, session_id, note_id)
+        note["run_id"] = run_id
+        note["dropped_items"] = dropped
+        note["from_fallback"] = True
+        return attach_session(JSONResponse(note), session_id)
+
     if not llm.model_configured():
+        if saved:
+            return await serve_saved("Model is not configured.", 0)
         return attach_session(
             _error(503, "model_unconfigured", "Add a Gemini key to draft a note."),
             session_id,
@@ -281,6 +323,8 @@ async def create_draft(
         raw = await asyncio.to_thread(llm.generate_json, DRAFT_PROMPT, model_input, DRAFT_SCHEMA)
     except llm.ModelError as exc:
         ms = int((time.perf_counter() - started) * 1000)
+        if saved:
+            return await serve_saved(str(exc), ms)
         message = str(exc)
         if "quota" not in message:
             message = "The model could not draft the note. Try again in a moment."
@@ -327,6 +371,7 @@ async def create_draft(
     note = await asyncio.to_thread(_load_note, session_id, note_id)
     note["run_id"] = run_id
     note["dropped_items"] = dropped
+    note["from_fallback"] = False
     return attach_session(JSONResponse(note), session_id)
 
 

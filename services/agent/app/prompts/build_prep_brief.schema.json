@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "required": ["summary", "themes", "goals_progress", "homework_followup", "practitioner_flags", "open_threads", "suggested_focus", "data_gaps"],
+  "properties": {
+    "summary": {
+      "type": "object",
+      "required": ["text", "source_note_ids"],
+      "properties": {
+        "text": { "type": "string", "description": "3-4 sentences: where things stand going into this session" },
+        "source_note_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+      }
+    },
+    "themes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "source_note_ids"],
+        "properties": {
+          "text": { "type": "string" },
+          "source_note_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        }
+      }
+    },
+    "goals_progress": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["goal_id", "status", "text", "source_note_ids"],
+        "properties": {
+          "goal_id": { "type": "string" },
+          "status": { "type": "string", "enum": ["progressing", "stalled", "not_discussed", "unclear"] },
+          "text": { "type": "string" },
+          "source_note_ids": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "homework_followup": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "assigned_in_note_id"],
+        "properties": {
+          "text": { "type": "string" },
+          "assigned_in_note_id": { "type": "string" }
+        }
+      }
+    },
+    "practitioner_flags": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["quote", "source_note_id", "date"],
+        "properties": {
+          "quote": { "type": "string" },
+          "source_note_id": { "type": "string" },
+          "date": { "type": "string" }
+        }
+      }
+    },
+    "open_threads": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "source_note_ids"],
+        "properties": {
+          "text": { "type": "string" },
+          "source_note_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        }
+      }
+    },
+    "suggested_focus": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["text", "source_note_ids"],
+        "properties": {
+          "text": { "type": "string" },
+          "source_note_ids": { "type": "array", "items": { "type": "string" }, "minItems": 1 }
+        }
+      }
+    },
+    "data_gaps": { "type": "array", "items": { "type": "string" } }
+  }
+}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Caveat, Fraunces, Inter } from "next/font/google";
 import { DemoBanner } from "@/components/DemoBanner";
+import { PracticeFrame } from "@/components/PracticeFrame";
 import "../styles/tokens.css";
 import "./globals.css";
 
@@ -36,12 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <DemoBanner />
-        <header className="site-header">
-          <a className="wordmark" href="/">
-            Marginalia
-          </a>
-        </header>
-        {children}
+        <PracticeFrame>{children}</PracticeFrame>
       </body>
     </html>
   );

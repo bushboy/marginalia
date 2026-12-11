@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { draftNote, extractNote, transcribeRecap } from "@/lib/api";
+import { draftNote, ensureSession, extractNote, getSchedule, transcribeRecap, type ScheduleRow } from "@/lib/api";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 const MAX_RECORD_SECONDS = 180;
@@ -70,6 +70,29 @@ async function fetchSample(path: string, name: string, type: string): Promise<Fi
   return fileFromBlob(await response.blob(), name, type);
 }
 
+function practiceDay(offset: number) {
+  const now = new Date();
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Africa/Johannesburg",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+}
+
+function sessionTime(value: string) {
+  return new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "Africa/Johannesburg",
+  }).format(new Date(value));
+}
+
 function markedText(value: string) {
   const parts = value.split(/(\[illegible\])/g);
   return parts.map((part, index) =>
@@ -90,10 +113,34 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState("");
   const [step, setStep] = useState(0);
+  const [session, setSession] = useState<ScheduleRow | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
   const recordTimer = useRef<number | null>(null);
   const chunks = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    if (!appointmentId) {
+      return;
+    }
+    let cancelled = false;
+    ensureSession()
+      .then(() => Promise.all([getSchedule(practiceDay(0)), getSchedule(practiceDay(1))]))
+      .then(([today, tomorrow]) => {
+        const row = [...today, ...tomorrow].find((item) => item.appointment_id === appointmentId);
+        if (!cancelled && row) {
+          setSession(row);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setSession(null);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [appointmentId]);
 
   useEffect(() => {
     const preload = new URLSearchParams(window.location.search).get("sample") === "1";
@@ -396,14 +443,24 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
         appointment_id: appointmentId,
         sources: { written: note.text, dictation: voice.transcript },
       });
-      router.push(`/notes/${created.id}`);
+      const saved = created.from_fallback ? "?saved=1" : "";
+      router.push(`/notes/${created.id}${saved}`);
     } catch (error) {
       setDraftError(error instanceof Error ? error.message : "The draft could not be created.");
       setDrafting(false);
     }
   }
 
+  const intro = session
+    ? `For ${session.alias}, session ${session.session_number}, at ${sessionTime(session.starts_at)}. Confirm each reading, then create the draft. Photos and audio are not kept.`
+    : appointmentId
+      ? "Confirm each reading, then create the draft. Photos and audio are not kept."
+      : "Upload a handwritten note and a voice file, or use the samples. Confirm each reading before it is used. Photos and audio are not kept.";
+
   return (
+    <>
+    <h1>{session ? `${session.alias} · session ${session.session_number}` : "Session sources"}</h1>
+    <p className="lede">{intro}</p>
     <div className="capture-desk">
       <ol className="stepper" aria-label="Capture steps">
         {STEPS.map((label, index) => (
@@ -710,5 +767,6 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
         </section>
       ) : null}
     </div>
+    </>
   );
 }

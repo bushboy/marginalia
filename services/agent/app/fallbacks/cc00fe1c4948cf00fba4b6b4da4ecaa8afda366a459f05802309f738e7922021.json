@@ -1,0 +1,39 @@
+{
+  "format": "SOAP",
+  "sections": {
+    "subjective": "Client T. reported panic when the agenda shifts, mostly in meetings when the agenda changes without warning. Sleep is a little better than last month.",
+    "objective": "Client stayed through a full meeting on Tuesday and named the spike as it started.",
+    "assessment": "[Practitioner to complete]",
+    "plan": "Homework is not recorded here. The written note and the dictation name different tasks."
+  },
+  "homework": [],
+  "goals_touched": [
+    "g1"
+  ],
+  "practitioner_flags": [
+    {
+      "quote": "safety plan reviewed, no change",
+      "source": "written"
+    }
+  ],
+  "open_questions": [
+    {
+      "kind": "conflict",
+      "question": "The written note assigns breathing exercises twice a day. The dictation assigns a thought diary. Which homework should the record keep?",
+      "written_quote": "hw: breathing 2×/day",
+      "dictation_quote": "Homework for this week is a thought diary"
+    },
+    {
+      "kind": "reflective",
+      "question": "The written note includes reflective material. Should it stay out of the progress note?",
+      "written_quote": "felt pulled to reassure again — notice",
+      "dictation_quote": ""
+    },
+    {
+      "kind": "abbreviation",
+      "question": "The written note says \"SP rev'd — no change\". What does SP stand for?",
+      "written_quote": "SP rev'd — no change",
+      "dictation_quote": ""
+    }
+  ]
+}

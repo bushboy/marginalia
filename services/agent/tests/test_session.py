@@ -149,6 +149,8 @@ def test_schedule_and_client_stay_inside_the_sandbox(practice_db):
     assert [(row["alias"], row["session_number"], row["has_signed_note"]) for row in today_rows] == [
         ("Client T.", 7, False)
     ]
+    assert today_rows[0]["has_signed_history"] is True
+    assert all(row["has_signed_history"] is True for row in tomorrow_rows)
     assert today_rows[0]["starts_at"].startswith(f"{today.isoformat()}T15:00:00")
     assert [(row["alias"], row["session_number"], row["starts_at"][11:16]) for row in tomorrow_rows] == [
         ("Client R.", 5, "09:00"),
@@ -178,3 +180,67 @@ def test_schedule_and_client_stay_inside_the_sandbox(practice_db):
     assert other_today[0]["client_id"] != client_id
     assert other_today[0]["alias"] == "Client T."
     assert ZoneInfo("Africa/Johannesburg") == PRACTICE_TZ
+
+
+def test_timeline_and_runs_stay_inside_the_sandbox(practice_db):
+    from psycopg.types.json import Json
+
+    from app.store import record_run
+
+    today = practice_today()
+    with TestClient(app) as client:
+        opened = client.post("/api/session")
+        session_id = opened.json()["session_id"]
+        client_id = client.get("/api/schedule", params={"date": today.isoformat()}).json()[0]["client_id"]
+        with psycopg.connect(practice_db) as conn:
+            conn.execute(
+                """
+                insert into notes (
+                  demo_session_id, client_id, session_number, session_date, format, body, status
+                )
+                values (%s, %s, 9, %s, 'SOAP', %s, 'draft')
+                """,
+                (session_id, client_id, today, Json({"subjective": "A draft still on the timeline."})),
+            )
+        timeline = client.get(f"/api/clients/{client_id}/timeline")
+        assert timeline.status_code == 200
+        body = timeline.json()
+        assert body["client"]["alias"] == "Client T."
+        notes = [entry for entry in body["entries"] if entry["kind"] == "note"]
+        appointments = [entry for entry in body["entries"] if entry["kind"] == "appointment"]
+        assert [entry["session_number"] for entry in notes] == [9, 6, 5, 4, 3]
+        assert notes[0]["status"] == "draft"
+        assert notes[1]["status"] == "signed"
+        assert appointments[0]["session_number"] == 7
+        assert body["entries"][0] == appointments[0]
+        record_run(
+            session_id,
+            "prep",
+            "ok",
+            [{"tool": "get_client_history", "summary": "Read 4 signed notes for Client T.", "ms": 12}],
+            40,
+            dropped_items=2,
+        )
+        runs = client.get("/api/agent-runs").json()
+        assert runs[0]["dropped_items"] == 2
+        assert runs[0]["steps"][0]["tool"] == "get_client_history"
+        assert runs[0]["steps"][0]["ms"] == 12
+
+        tomorrow = client.get("/api/schedule", params={"date": (today + timedelta(days=1)).isoformat()}).json()
+        client_r = next(row["client_id"] for row in tomorrow if row["alias"] == "Client R.")
+        history = client.get(f"/api/clients/{client_r}/timeline").json()
+        amended = next(
+            entry
+            for entry in history["entries"]
+            if entry["kind"] == "note" and entry["amendments"]
+        )
+        assert "10-minute wind-down" in amended["amendments"][0]["body"]
+        assert history["entries"][0]["kind"] == "appointment"
+        assert history["entries"][0]["session_number"] == 5
+
+    with TestClient(app) as other:
+        other.post("/api/session")
+        hidden = other.get(f"/api/clients/{client_id}/timeline")
+        foreign_runs = other.get("/api/agent-runs").json()
+    assert hidden.status_code == 404
+    assert foreign_runs == []

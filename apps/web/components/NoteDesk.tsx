@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   addAmendment,
@@ -30,7 +31,7 @@ function decisionFor(note: NoteRecord, id: string) {
   return note.decisions.find((item) => item.id === id);
 }
 
-export function NoteDesk({ noteId }: { noteId: string }) {
+export function NoteDesk({ noteId, savedExample = false }: { noteId: string; savedExample?: boolean }) {
   const [note, setNote] = useState<NoteRecord | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -129,7 +130,9 @@ export function NoteDesk({ noteId }: { noteId: string }) {
         {note.session_date} · {note.format}
         {signed ? <SignedBadge /> : null}
       </p>
+      {savedExample ? <p className="fallback-label">Saved example result (live model unavailable)</p> : null}
 
+      <div className="note-sections">
       {keys.map((key) => {
         const stored = note.body[key] ?? PLACEHOLDER;
         const empty = stored === PLACEHOLDER;
@@ -160,7 +163,9 @@ export function NoteDesk({ noteId }: { noteId: string }) {
           </label>
         );
       })}
+      </div>
 
+      <div className="note-meta">
       {note.homework.length ? (
         <section className="homework" aria-label="Homework">
           <h2>Homework</h2>
@@ -185,6 +190,7 @@ export function NoteDesk({ noteId }: { noteId: string }) {
           ))}
         </section>
       ) : null}
+      </div>
 
       {note.open_questions.length ? (
         <section className="decision-panel" aria-label="Needs your decision">
@@ -303,9 +309,14 @@ export function NoteDesk({ noteId }: { noteId: string }) {
             <button
               type="button"
               className="button primary"
-              disabled={busy || unresolved.length > 0}
+              aria-disabled={busy || unresolved.length > 0}
               aria-describedby={signReason ? "sign-reason" : undefined}
-              onClick={() => void sign()}
+              onClick={() => {
+                if (busy || unresolved.length > 0) {
+                  return;
+                }
+                void sign();
+              }}
             >
               {busy ? "Saving" : "Sign note"}
             </button>
@@ -375,10 +386,7 @@ function Quote({ label, text, hand }: { label: string; text: string | null; hand
 function SignedBadge() {
   return (
     <span className="signed-badge">
-      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
-        <rect x="5" y="11" width="14" height="9" rx="1.5" />
-        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-      </svg>
+      <Lock size={20} strokeWidth={1.5} aria-hidden="true" />
       Signed
     </span>
   );

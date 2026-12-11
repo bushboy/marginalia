@@ -87,37 +87,37 @@ The product works here with pasted text, before any image or audio.
 
 ## Phase E — Prep brief
 
-- [ ] **E1.** `get_client_history` returns the profile and signed notes only, oldest first, amendments attached.
-- [ ] **E2.** `build_prep_brief` prompt and schema match PROMPTS §2, with `cited_list` inlined.
-- [ ] **E3.** Deterministic run: read the appointment, read signed history, call `generate_json` once. `agent_runs.steps` lists each tool in plain language with a duration.
-- [ ] **E4.** Validator drops items whose `source_note_ids`, `assigned_in_note_id`, or `source_note_id` are not in the signed notes sent. A summary with no valid ids becomes "Summary unavailable — see notes." Flag quotes must be exact substrings of the cited note's body, flags, or amendments. Unknown `goal_id`s are dropped. `dropped_items` is stored on the run and the brief.
-- [ ] **E5.** `POST /api/appointments/{id}/prep-brief` returns the brief, `dropped_items`, and `run_id`.
-- [ ] **E6.** `/prep/[appointmentId]` shows summary, themes, goals progress, homework to follow up, verbatim flags, open threads, suggested focus, and data gaps. Every cited item has a source chip. A chip opens that note. Regenerate builds a new brief. Amendments override the original wording (covered by Client R's seed).
-- [ ] **E7.** Client M's undiscussed goal comes back `not_discussed` and appears in `data_gaps` when the live model is used. Record the run in `docs/DECISIONS.md` with the prompt-test results.
+- [x] **E1.** `get_client_history` returns the profile and signed notes only, oldest first, amendments attached.
+- [x] **E2.** `build_prep_brief` prompt and schema match PROMPTS §2, with `cited_list` inlined.
+- [x] **E3.** Deterministic run: read the appointment, read signed history, call `generate_json` once. `agent_runs.steps` lists each tool in plain language with a duration.
+- [x] **E4.** Validator drops items whose `source_note_ids`, `assigned_in_note_id`, or `source_note_id` are not in the signed notes sent. A summary with no valid ids becomes "Summary unavailable — see notes." Flag quotes must be exact substrings of the cited note's body, flags, or amendments. Unknown `goal_id`s are dropped. `dropped_items` is stored on the run and the brief.
+- [x] **E5.** `POST /api/appointments/{id}/prep-brief` returns the brief, `dropped_items`, and `run_id`.
+- [x] **E6.** `/prep/[appointmentId]` shows summary, themes, goals progress, homework to follow up, verbatim flags, open threads, suggested focus, and data gaps. Every cited item has a source chip. A chip opens that note. Regenerate builds a new brief. Amendments override the original wording (covered by Client R's seed).
+- [x] **E7.** Client M's undiscussed goal comes back `not_discussed` and appears in `data_gaps` when the live model is used. Record the run in `docs/DECISIONS.md` with the prompt-test results.
 - [ ] **E8.** Optional tool loop: the model may call `get_schedule` and `get_client_history`, at most 4 calls, then must return the brief. The activity panel shows the same step shape either way.
 
 ## Phase F — The practice, on screen
 
-- [ ] **F1.** Brand files in `apps/web/public/brand/`: `marginalia-mark.svg`, `marginalia-lockup.svg`, `marginalia-profile-serval.png`, matching the cover.
-- [ ] **F2.** `/` shows the banner, the lockup, "Try with sample note" (primary, opens today's appointment with `?sample=1`), and "Explore the practice" (secondary).
-- [ ] **F3.** The landing page lists today's appointment and tomorrow's three, each with Prepare once a signed history exists. Sentence case. No emoji.
-- [ ] **F4.** Activity drawer lists recent runs: tool, duration, and "N uncited items removed" as a neutral line. Open by default on a desktop-width viewport. Entries are plain language. Progress updates use `aria-live`.
-- [ ] **F5.** Clay is used only for the decision panel and practitioner flags. Brand teal is used for primary actions, Sign, the signed badge, links, and focus. Sage is decorative. No red or green state colours. Lucide icons, 1.5px, 20px.
-- [ ] **F6.** Keyboard: visible 2px brand focus, labelled controls, Sign reachable without a pointer. Text contrast at least 4.5:1.
-- [ ] **F7.** `/clients/[clientId]` timeline: notes, amendments under their note, appointments, newest first. Cut this first if a must-have is still open.
+- [x] **F1.** Brand files in `apps/web/public/brand/`: `marginalia-mark.svg`, `marginalia-lockup.svg`, `marginalia-profile-serval.png`, matching the cover.
+- [x] **F2.** `/` shows the banner, the lockup, and "Explore the practice". "Capture note" is on today's Client T. row and opens that appointment with `?sample=1`.
+- [x] **F3.** The landing page lists today's appointment and tomorrow's three, each with Prepare once a signed history exists. Sentence case. No emoji.
+- [x] **F4.** Activity drawer lists recent runs: tool, duration, and "N uncited items removed" as a neutral line. Open by default on a desktop-width viewport. Entries are plain language. Progress updates use `aria-live`.
+- [x] **F5.** Clay is used only for the decision panel and practitioner flags. Brand teal is used for primary actions, Sign, the signed badge, links, and focus. Sage is decorative. No red or green state colours. Lucide icons, 1.5px, 20px.
+- [x] **F6.** Keyboard: visible 2px brand focus, labelled controls, Sign reachable without a pointer. Text contrast at least 4.5:1.
+- [x] **F7.** `/clients/[clientId]` timeline: notes, amendments under their note, appointments, newest first. Cut this first if a must-have is still open.
 
 ## Phase G — Limits and fallbacks
 
-- [ ] **G1.** `app/fallbacks/` holds precomputed JSON keyed by sha256 of the sample image, the sample audio, and the exact confirmed sample texts. A fallback is used only after a live call fails or times out. The UI says "Saved example result (live model unavailable)".
-- [ ] **G2.** `demo_sessions.model_calls` increments on each model call. Past `MAX_MODEL_CALLS_PER_SESSION` (default 30) the API returns 429 with a plain-language message and logs `status = rate_limited`. Schedule and history reads do not count.
-- [ ] **G3.** Pytest covers the rate limiter and fallback lookup, including "known sample whose live call failed" and "unknown input does not hit a fallback".
+- [x] **G1.** `app/fallbacks/` holds precomputed JSON keyed by sha256 of the sample image, the sample audio, and the exact confirmed sample texts. A fallback is used only after a live call fails or times out. The UI says "Saved example result (live model unavailable)".
+- [x] **G2.** `demo_sessions.model_calls` increments on each model call. Past `MAX_MODEL_CALLS_PER_SESSION` (default 30) the API returns 429 with a plain-language message and logs `status = rate_limited`. Schedule and history reads do not count.
+- [x] **G3.** Pytest covers the rate limiter and fallback lookup, including "known sample whose live call failed" and "unknown input does not hit a fallback".
 - [x] **G4.** Seeding a new sandbox finishes in under 3 seconds on the local database.
 
 ## Phase H — Proof against the spec
 
 - [ ] **H1.** PROMPTS tests 1–12 run against the live model. Results are written into `docs/DECISIONS.md`. Tests 3, 4, 5, and 10 pass.
 - [ ] **H2.** Expected sample draft, when the model cooperates or the fallback is used: one conflict (breathing exercises vs thought diary), one reflective-material question, one verbatim flag sourced to the written note, one abbreviation question when "SP" is ambiguous, goals touched includes g1.
-- [ ] **H3.** Manual script from a fresh browser profile: Try with sample note → confirm text → sample dictation → confirm → draft shows the conflict → choose a version → sign → edit offers an amendment → tomorrow's brief → source chips and activity panel → a second profile sees different data.
+- [ ] **H3.** Manual script from a fresh browser profile: Capture note on today's Client T. → confirm text → sample dictation → confirm → draft shows the conflict → choose a version → sign → edit offers an amendment → tomorrow's brief → source chips and activity panel → a second profile sees different data.
 - [ ] **H4.** Error responses use `{ error: { code, message } }` with messages that can be shown as-is.
 - [ ] **H5.** Repo scan: no secrets, no real client names, banner present on the landing screen.
 
