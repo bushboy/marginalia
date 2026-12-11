@@ -45,3 +45,21 @@ Running log. The spec wins where it speaks. Entries here are choices it did not 
 **Demo env file.** `deployment/.env` is separate from the repo-root `.env`. Compose interpolation and the save script read only `deployment/.env`. The web container receives `AGENT_API_URL`. The agent container receives the database and model variables. Next bakes the rewrite URL at image build, so `save-image.ps1` passes `AGENT_API_URL` as a build arg from that file.
 
 **HTTP only for the demo name.** `deployment/nginx/marginalia.delegant.online.conf` listens on port 80 and proxies to `127.0.0.1:$WEB_PORT`. There is no TLS server block. The save script rewrites the proxy port from `WEB_PORT`.
+
+## 2026-12-11 — Judge capture
+
+**One screen for both sources.** SPEC §9.1 describes a four-step capture stepper. The demo screen shows the handwritten note and the voice recap together. A judge can use the sample for one and upload a file for the other, then confirm each reading. `?sample=1` loads both samples.
+
+**Generated samples.** `apps/web/public/samples/sample-note.jpg` is a fictional page drawn in a handwriting font, with the planted lines from SPEC §11. `sample-dictation.webm` is a synthesized recap whose homework is a thought diary. Saved example results are keyed by the sha256 of those files and are used only when a live model call cannot run. They can be replaced with supplied files; the fallback hashes would then be regenerated.
+
+## 2026-12-11 — Practice sandbox
+
+**Practice clock.** SPEC §11 says notes and appointments are dated relative to today, and names tomorrow's times, without a timezone. The practice is in South Africa, so "today" and those clock times are `Africa/Johannesburg`. Schedule responses show that offset. Seed files store day offsets, not calendar dates.
+
+**Today's time for Client T.** SPEC names the day and session 7, not a clock time. The appointment is 15:00. Tomorrow stays 09:00, 11:00, and 14:00.
+
+**Weekly history.** Each client's signed notes sit one week apart, counting back from that client's next appointment: today for Client T., tomorrow for R., L., and M. Past appointments are in the seed so a signed note has an appointment. Client T. has no signed note for session 7.
+
+**HTTP client in the demo image.** `llm.py` imports `httpx` at startup. `google-genai` 3.9 depends on `httpx2` and only installs `httpx` as an extra, so `requirements-prod.txt` lists `httpx` itself. The dev requirements already had it for pytest.
+
+**When the seed runs.** `POST /api/session` creates the sandbox and seeds it. A second call in the same cookie does not insert again. A missing or unknown cookie starts a new sandbox. `GET /api/schedule` and `GET /api/clients/{id}` do the same when the cookie is empty or the sandbox has no clients yet. Reading a photo or a voice file still only creates the session row, so capture does not wait on the seed. The demo image must include `db/seed`, so `deployment/Dockerfile.agent` copies that directory.

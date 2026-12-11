@@ -1,0 +1,24 @@
+[
+  {"client": "T", "day_offset": 0, "time": "15:00", "session_number": 7, "status": "scheduled"},
+  {"client": "T", "day_offset": -7, "time": "15:00", "session_number": 6, "status": "completed"},
+  {"client": "T", "day_offset": -14, "time": "15:00", "session_number": 5, "status": "completed"},
+  {"client": "T", "day_offset": -21, "time": "15:00", "session_number": 4, "status": "completed"},
+  {"client": "T", "day_offset": -28, "time": "15:00", "session_number": 3, "status": "completed"},
+
+  {"client": "R", "day_offset": 1, "time": "09:00", "session_number": 5, "status": "scheduled"},
+  {"client": "R", "day_offset": -6, "time": "09:00", "session_number": 4, "status": "completed"},
+  {"client": "R", "day_offset": -13, "time": "09:00", "session_number": 3, "status": "completed"},
+  {"client": "R", "day_offset": -20, "time": "09:00", "session_number": 2, "status": "completed"},
+  {"client": "R", "day_offset": -27, "time": "09:00", "session_number": 1, "status": "completed"},
+
+  {"client": "L", "day_offset": 1, "time": "11:00", "session_number": 4, "status": "scheduled"},
+  {"client": "L", "day_offset": -6, "time": "11:00", "session_number": 3, "status": "completed"},
+  {"client": "L", "day_offset": -13, "time": "11:00", "session_number": 2, "status": "completed"},
+  {"client": "L", "day_offset": -20, "time": "11:00", "session_number": 1, "status": "completed"},
+
+  {"client": "M", "day_offset": 1, "time": "14:00", "session_number": 6, "status": "scheduled"},
+  {"client": "M", "day_offset": -6, "time": "14:00", "session_number": 5, "status": "completed"},
+  {"client": "M", "day_offset": -13, "time": "14:00", "session_number": 4, "status": "completed"},
+  {"client": "M", "day_offset": -20, "time": "14:00", "session_number": 3, "status": "completed"},
+  {"client": "M", "day_offset": -27, "time": "14:00", "session_number": 2, "status": "completed"}
+]

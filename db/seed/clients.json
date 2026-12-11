@@ -1,0 +1,41 @@
+[
+  {
+    "key": "T",
+    "alias": "Client T.",
+    "presenting_problem": "Panic episodes at work since a role change",
+    "goals": [
+      {"id": "g1", "text": "Reduce panic episodes at work"},
+      {"id": "g2", "text": "Sleep through the night more often"},
+      {"id": "g3", "text": "Notice the urge to seek reassurance and pause"}
+    ]
+  },
+  {
+    "key": "R",
+    "alias": "Client R.",
+    "presenting_problem": "Stress and poor sleep during exam season",
+    "goals": [
+      {"id": "g1", "text": "Fall asleep within about 30 minutes on exam weeks"},
+      {"id": "g2", "text": "Sit one practice paper without leaving the room"}
+    ]
+  },
+  {
+    "key": "L",
+    "alias": "Client L.",
+    "presenting_problem": "Social anxiety starting university",
+    "goals": [
+      {"id": "g1", "text": "Say one thing in a tutorial"},
+      {"id": "g2", "text": "Eat lunch with one classmate"},
+      {"id": "g3", "text": "Take the bus to campus alone"}
+    ]
+  },
+  {
+    "key": "M",
+    "alias": "Client M.",
+    "presenting_problem": "Adjusting after a relocation; low mood",
+    "goals": [
+      {"id": "g1", "text": "Leave the flat for a walk on three days a week"},
+      {"id": "g2", "text": "Have one conversation with a neighbour"},
+      {"id": "g3", "text": "Join a weekly community class in the new neighbourhood"}
+    ]
+  }
+]

@@ -1,0 +1,220 @@
+[
+  {
+    "client": "T",
+    "session_number": 3,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client T. described panic spikes at the new desk, mostly when a meeting starts without a written agenda. Sleep is broken after those days.",
+      "objective": "Spoke quickly when describing the last spike, then slowed once the sequence was written out.",
+      "assessment": "Work is on noticing the start of a spike at work. No new plan beyond that.",
+      "plan": "Keep a simple count of spikes on work days."
+    },
+    "homework": [{"text": "Note the time of day when a panic spike happens."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "T",
+    "session_number": 4,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client T. reported two spikes in team meetings and shorter sleep on those nights. They asked whether the safety plan should change. It was left as it is.",
+      "objective": "Reviewed the last two weeks of spike notes. Most were in the first ten minutes of a meeting.",
+      "assessment": "The spike notes are usable. Sleep is still unsettled on meeting days.",
+      "plan": "Keep the safety plan unchanged. Add a lights-out time on work nights."
+    },
+    "homework": [{"text": "Lights out by 23:00 on work nights."}],
+    "goals_touched": ["g1", "g2"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "T",
+    "session_number": 5,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client T. stayed for the opening of one meeting and left before the discussion. They wanted reassurance that leaving was acceptable.",
+      "objective": "Walked through that meeting in order. The urge to leave came with the agenda change.",
+      "assessment": "Naming the agenda change is new. The pull to be reassured is still strong.",
+      "plan": "Try staying for the first ten minutes of one meeting and writing what happened."
+    },
+    "homework": [{"text": "Stay for the first 10 minutes of one meeting and note what happened."}],
+    "goals_touched": ["g1", "g3"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "T",
+    "session_number": 6,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client T. said, \"I keep the safety plan card in my work bag.\" Sleep was a little longer than last month. One full meeting was still avoided.",
+      "objective": "Safety plan reviewed. No change made. Spike count for the week was three.",
+      "assessment": "The card is in use. Meetings remain the main setting for spikes.",
+      "plan": "Continue the same safety plan. Record one spike with what came just before it."
+    },
+    "homework": [{"text": "Write down one panic episode and what happened just before it."}],
+    "goals_touched": ["g1", "g2"],
+    "practitioner_flags": [
+      {"quote": "I keep the safety plan card in my work bag.", "source": "written"}
+    ]
+  },
+  {
+    "client": "R",
+    "session_number": 1,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client R. said exam dates were posted and sleep has slipped to well after midnight.",
+      "objective": "Described the last three nights. They were in bed and still on the phone.",
+      "assessment": "The phone in bed is the detail to come back to. No sleep plan yet.",
+      "plan": "Write down the time they get into bed for one week."
+    },
+    "homework": [{"text": "Write down the time they get into bed each night."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "R",
+    "session_number": 2,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client R. left a practice paper after the first section because their heart was racing.",
+      "objective": "The paper was a past exam. They completed one section of four.",
+      "assessment": "Leaving the room is the pattern to watch. Sleep notes were incomplete.",
+      "plan": "Try one 20-minute section and stay in the room for that block."
+    },
+    "homework": [{"text": "Complete one 20-minute section of a practice paper without leaving the room."}],
+    "goals_touched": ["g2"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "R",
+    "session_number": 3,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client R. is still awake late. They said reading in bed sometimes helps and sometimes becomes another hour of study.",
+      "objective": "Bedtime notes show midnight or later on four nights.",
+      "assessment": "A long reading block is feeding the late nights.",
+      "plan": "Read for 25 minutes before bed on exam nights."
+    },
+    "homework": [{"text": "Read for 25 minutes before bed on exam nights."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": [],
+    "amendments": [
+      {
+        "body": "The homework agreed in this session was a 10-minute wind-down, not 25 minutes of reading before bed.",
+        "reason": "The note recorded 25 minutes of reading. The agreement was a 10-minute wind-down."
+      }
+    ]
+  },
+  {
+    "client": "R",
+    "session_number": 4,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client R. stayed for one 20-minute section last week and still left the full paper unfinished.",
+      "objective": "They described the racing heart at the start and a quieter middle of the section.",
+      "assessment": "Staying for a short block happened once. A full paper is still ahead.",
+      "plan": "One full practice question under a timer, in the same room."
+    },
+    "homework": [{"text": "Answer one full practice question under a timer without leaving the room."}],
+    "goals_touched": ["g2"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "L",
+    "session_number": 1,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client L. skipped the first tutorial and felt sick on the bus to campus.",
+      "objective": "They have been to two lectures and no tutorials.",
+      "assessment": "Showing up is the first step. Speaking can wait.",
+      "plan": "Attend the next tutorial. Staying silent is enough."
+    },
+    "homework": [{"text": "Sit in the next tutorial even if they say nothing."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "L",
+    "session_number": 2,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client L. sat at the back of the tutorial and did not speak. They said hello to one person in the lunch queue and then ate alone.",
+      "objective": "Attendance at the tutorial happened once.",
+      "assessment": "Being in the room is now real. Eating with someone is still ahead.",
+      "plan": "Eat in the same room as the class once, at the same table or nearby."
+    },
+    "homework": [{"text": "Eat lunch in the same room as the class once."}],
+    "goals_touched": ["g1", "g2"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "L",
+    "session_number": 3,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client L. asked the tutor one question after class, in the corridor, and still has not spoken during the tutorial.",
+      "objective": "Two tutorials attended. One conversation after class.",
+      "assessment": "Speaking is happening just outside the room.",
+      "plan": "Say one sentence during the next tutorial."
+    },
+    "homework": [{"text": "Say one sentence in the next tutorial."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "M",
+    "session_number": 2,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client M. moved last month and has been staying in the flat most days. Mood is flat in the afternoons.",
+      "objective": "They described the new flat and the walk to the corner shop, which they have not done.",
+      "assessment": "Leaving the flat is the piece to start with.",
+      "plan": "One walk around the block on a day they choose."
+    },
+    "homework": [{"text": "Take one walk around the block."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "M",
+    "session_number": 3,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client M. walked on two days and felt a little lighter afterward. The other days they stayed in.",
+      "objective": "Two walks, both in the morning, both around the same block.",
+      "assessment": "The walk is possible. Three days has not happened yet.",
+      "plan": "Aim for a walk on three days this week."
+    },
+    "homework": [{"text": "Walk on three days this week."}],
+    "goals_touched": ["g1"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "M",
+    "session_number": 4,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client M. walked on three days. They waved at someone in the lift and did not speak.",
+      "objective": "Three walks recorded. No conversation with a neighbour yet.",
+      "assessment": "The walk goal had a full week. Speaking to a neighbour is untouched.",
+      "plan": "Say good morning to one neighbour."
+    },
+    "homework": [{"text": "Say good morning to one neighbour."}],
+    "goals_touched": ["g1", "g2"],
+    "practitioner_flags": []
+  },
+  {
+    "client": "M",
+    "session_number": 5,
+    "format": "SOAP",
+    "body": {
+      "subjective": "Client M. said good morning to a neighbour once and felt awkward afterward. Walks happened on two days.",
+      "objective": "One greeting. Two walks. Afternoons are still mostly indoors.",
+      "assessment": "A greeting happened once. Repeating it is the next step.",
+      "plan": "Repeat the greeting on two mornings and keep the walks going."
+    },
+    "homework": [{"text": "Say good morning to a neighbour on two mornings."}],
+    "goals_touched": ["g1", "g2"],
+    "practitioner_flags": []
+  }
+]

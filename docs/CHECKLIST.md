@@ -12,7 +12,7 @@ Locked 11 Dec 2026. Detail is in `docs/DECISIONS.md`.
 - Python 3.13 on this machine. SPEC says 3.12; the libraries we need behave the same.
 - Database access is psycopg 3 through a synchronous connection (`asyncio.to_thread` from async routes). No ORM. See DECISIONS.md.
 - Gemini via Google AI Studio. You put `LLM_API_KEY` and `LLM_MODEL` in the root `.env`. The adapter stays the only provider-specific module. Sample fallbacks cover a failed live call.
-- You supply `apps/web/public/samples/sample-note.jpg` and `sample-dictation.webm`. Content contract is D1 and D2.
+- Fictional samples live in `apps/web/public/samples/`. Replace the files if you bring your own; regenerate the sha256 fallbacks when the bytes change.
 - `draft_note` uses the §1 system prompt plus the §2b two-source rules. Output uses object `open_questions` and `practitioner_flags[]` of `{ quote, source }`.
 - Each open question gets a stable `id`. Decisions store that id with `resolution` and `final_text`.
 - Prep is the deterministic pipeline first. The tool-calling loop is E8.
@@ -27,8 +27,8 @@ Locked 11 Dec 2026. Detail is in `docs/DECISIONS.md`.
 Phase A–C can proceed without these. Phase D and live model calls cannot.
 
 - [ ] `LLM_API_KEY` and `LLM_MODEL` in the root `.env` (a Gemini model with vision, audio, and JSON schema).
-- [ ] `apps/web/public/samples/sample-note.jpg` — fictional handwriting for Client T, session 7. Include `↑ sleep`, `SP rev'd — no change`, homework breathing twice a day, one reflective line, and one safety-plan line.
-- [ ] `apps/web/public/samples/sample-dictation.webm` — about 60 seconds. Homework is a thought diary. Mention a workplace trigger and progress on goal g1.
+- [x] `apps/web/public/samples/sample-note.jpg` — fictional handwriting for Client T, session 7. Include `↑ sleep`, `SP rev'd — no change`, homework breathing twice a day, one reflective line, and one safety-plan line.
+- [x] `apps/web/public/samples/sample-dictation.webm` — synthesized recap. Homework is a thought diary. Mentions a workplace trigger and progress on goal g1. About 40 seconds.
 
 ## Never drop
 
@@ -48,12 +48,12 @@ If a later phase slips, cut in this order: client timeline, amendment UI (the tr
 
 ## Phase B — Sandbox and schedule data
 
-- [ ] **B1.** `db/seed/*.json` has four fictional clients (T, R, L, M), 2–3 goals each, 3–5 signed notes each. Notes are dated relative to today, one week apart. Today has Client T, session 7. Tomorrow has R at 09:00 (session 5), L at 11:00 (session 4), M at 14:00 (session 6).
-- [ ] **B2.** Seed includes homework, at least one practitioner flag, an amendment on a Client R note that changes a homework detail, and a Client M goal that no note discusses.
-- [ ] **B3.** `POST /api/session` creates a `demo_sessions` row, seeds it, and sets httpOnly cookie `mg_session`. A second call in the same session does not duplicate seed data. A missing or unknown cookie starts a new sandbox.
-- [ ] **B4.** `GET /api/schedule?date=YYYY-MM-DD` returns the SPEC shape, including `has_signed_note`.
-- [ ] **B5.** `GET /api/clients/{id}` returns the client and goals, scoped to the cookie. Another session's id returns nothing from this sandbox.
-- [ ] **B6.** A test creates two sessions and shows their clients do not overlap.
+- [x] **B1.** `db/seed/*.json` has four fictional clients (T, R, L, M), 2–3 goals each, 3–5 signed notes each. Notes are dated relative to today, one week apart. Today has Client T, session 7. Tomorrow has R at 09:00 (session 5), L at 11:00 (session 4), M at 14:00 (session 6).
+- [x] **B2.** Seed includes homework, at least one practitioner flag, an amendment on a Client R note that changes a homework detail, and a Client M goal that no note discusses.
+- [x] **B3.** `POST /api/session` creates a `demo_sessions` row, seeds it, and sets httpOnly cookie `mg_session`. A second call in the same session does not duplicate seed data. A missing or unknown cookie starts a new sandbox.
+- [x] **B4.** `GET /api/schedule?date=YYYY-MM-DD` returns the SPEC shape, including `has_signed_note`.
+- [x] **B5.** `GET /api/clients/{id}` returns the client and goals, scoped to the cookie. Another session's id returns nothing from this sandbox.
+- [x] **B6.** A test creates two sessions and shows their clients do not overlap.
 
 ## Phase C — Typed path: draft, decide, sign, amend
 
@@ -75,11 +75,11 @@ The product works here with pasted text, before any image or audio.
 
 ## Phase D — Handwriting and dictation
 
-- [ ] **D1.** Supplied `apps/web/public/samples/sample-note.jpg` contains "↑ sleep", "SP rev'd — no change", homework "breathing 2×/day", a reflective line in the spirit of "felt pulled to reassure again — notice", and one safety-plan line that becomes the verbatim flag.
-- [ ] **D2.** Supplied `apps/web/public/samples/sample-dictation.webm` is about 60 seconds. It sets homework as a thought diary, mentions a workplace trigger, and mentions progress on goal g1.
+- [x] **D1.** `apps/web/public/samples/sample-note.jpg` contains "↑ sleep", "SP rev'd — no change", homework "breathing 2×/day", a reflective line in the spirit of "felt pulled to reassure again — notice", and one safety-plan line that becomes the verbatim flag.
+- [x] **D2.** `apps/web/public/samples/sample-dictation.webm` sets homework as a thought diary, mentions a workplace trigger, and mentions progress on goal g1. The synthesized clip is about 40 seconds.
 - [ ] **D3.** `extract_written_note` returns text. Unreadable spans are `[illegible]`. The model is instructed not to guess them.
-- [ ] **D4.** `POST /api/capture/extract` accepts JPG, PNG, or HEIC up to 10 MB and returns `{ text, run_id, from_fallback }`. Bytes are not written to disk or the database.
-- [ ] **D5.** `POST /api/capture/transcribe` accepts the recording or the sample clip and returns `{ transcript, run_id, from_fallback }`. Audio is discarded after the call.
+- [x] **D4.** `POST /api/capture/extract` accepts JPG, PNG, or HEIC up to 10 MB and returns `{ text, run_id, from_fallback }`. Bytes are not written to disk or the database.
+- [x] **D5.** `POST /api/capture/transcribe` accepts the recording or the sample clip and returns `{ transcript, run_id, from_fallback }`. Audio is discarded after the call.
 - [ ] **D6.** Capture stepper: Written notes → Confirm text → Dictation → Confirm transcript → Create draft. Nothing advances until "Text is correct" or the transcript is confirmed.
 - [ ] **D7.** `ImageDropzone` supports drag-drop, file pick, and camera capture. `?sample=1` shows the sample note already loaded.
 - [ ] **D8.** `Recorder` has start, stop, re-record, and a 3-minute cap, plus "Play sample dictation" and "Type instead".
@@ -111,7 +111,7 @@ The product works here with pasted text, before any image or audio.
 - [ ] **G1.** `app/fallbacks/` holds precomputed JSON keyed by sha256 of the sample image, the sample audio, and the exact confirmed sample texts. A fallback is used only after a live call fails or times out. The UI says "Saved example result (live model unavailable)".
 - [ ] **G2.** `demo_sessions.model_calls` increments on each model call. Past `MAX_MODEL_CALLS_PER_SESSION` (default 30) the API returns 429 with a plain-language message and logs `status = rate_limited`. Schedule and history reads do not count.
 - [ ] **G3.** Pytest covers the rate limiter and fallback lookup, including "known sample whose live call failed" and "unknown input does not hit a fallback".
-- [ ] **G4.** Seeding a new sandbox finishes in under 3 seconds on the local database.
+- [x] **G4.** Seeding a new sandbox finishes in under 3 seconds on the local database.
 
 ## Phase H — Proof against the spec
 

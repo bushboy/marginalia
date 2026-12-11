@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AgentStatus } from "@/components/AgentStatus";
 
 export default function Home() {
@@ -9,6 +10,14 @@ export default function Home() {
         notes and a dictated recap into a signed record, then prepares you for
         the next session.
       </p>
+      <div className="home-actions">
+        <Link className="button primary" href="/capture?sample=1">
+          Try the sample session
+        </Link>
+        <Link className="button secondary" href="/capture">
+          Upload a note and a voice file
+        </Link>
+      </div>
       <AgentStatus />
     </main>
   );
