@@ -1,0 +1,15 @@
+FROM python:3.13-slim
+
+WORKDIR /opt/marginalia
+
+COPY services/agent/requirements-prod.txt services/agent/requirements-prod.txt
+RUN pip install --no-cache-dir -r services/agent/requirements-prod.txt
+
+COPY services/agent/app services/agent/app
+COPY db/migrations db/migrations
+
+WORKDIR /opt/marginalia/services/agent
+
+EXPOSE 8000
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

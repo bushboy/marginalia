@@ -1,0 +1,44 @@
+# Demo host already runs quotedesk on 8000 and fileshift on 8107.
+# This file publishes only the web app, on 127.0.0.1:${WEB_PORT}.
+# Postgres is the one already installed on the host. Reach it with host.docker.internal.
+# Every value comes from deployment/.env. No literals.
+
+name: marginalia
+
+services:
+  agent:
+    image: ${AGENT_IMAGE:?Set AGENT_IMAGE in deployment/.env}
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL in deployment/.env}
+      LLM_PROVIDER: ${LLM_PROVIDER:?Set LLM_PROVIDER in deployment/.env}
+      LLM_API_KEY: ${LLM_API_KEY:?Set LLM_API_KEY in deployment/.env}
+      LLM_MODEL: ${LLM_MODEL:?Set LLM_MODEL in deployment/.env}
+      MAX_MODEL_CALLS_PER_SESSION: ${MAX_MODEL_CALLS_PER_SESSION:?Set MAX_MODEL_CALLS_PER_SESSION in deployment/.env}
+      LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:?Set LLM_TIMEOUT_SECONDS in deployment/.env}
+      CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN in deployment/.env}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health')",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  web:
+    image: ${WEB_IMAGE:?Set WEB_IMAGE in deployment/.env}
+    restart: unless-stopped
+    depends_on:
+      agent:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:?Set WEB_PORT in deployment/.env}:3000"
+    environment:
+      AGENT_API_URL: ${AGENT_API_URL:?Set AGENT_API_URL in deployment/.env}
