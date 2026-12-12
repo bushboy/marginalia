@@ -21,6 +21,14 @@ const nextConfig: NextConfig = {
         source: "/api/:path*",
         destination: `${agentUrl}/api/:path*`,
       },
+      {
+        source: "/mcp",
+        destination: `${agentUrl}/mcp`,
+      },
+      {
+        source: "/.well-known/:path*",
+        destination: `${agentUrl}/.well-known/:path*`,
+      },
     ];
   },
 };

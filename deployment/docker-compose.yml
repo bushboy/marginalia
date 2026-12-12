@@ -19,6 +19,17 @@ services:
       MAX_MODEL_CALLS_PER_SESSION: ${MAX_MODEL_CALLS_PER_SESSION:?Set MAX_MODEL_CALLS_PER_SESSION in deployment/.env}
       LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:?Set LLM_TIMEOUT_SECONDS in deployment/.env}
       CORS_ORIGIN: ${CORS_ORIGIN:?Set CORS_ORIGIN in deployment/.env}
+      PUBLIC_URL: ${PUBLIC_URL:?Set PUBLIC_URL in deployment/.env}
+      TTS_PROVIDER: ${TTS_PROVIDER:?Set TTS_PROVIDER in deployment/.env}
+      TTS_MODEL: ${TTS_MODEL:?Set TTS_MODEL in deployment/.env}
+      TTS_VOICE: ${TTS_VOICE:?Set TTS_VOICE in deployment/.env}
+      CRISIS_MESSAGE: ${CRISIS_MESSAGE:?Set CRISIS_MESSAGE in deployment/.env}
+      FEATURE_LIVE_ACTIVITY: ${FEATURE_LIVE_ACTIVITY:?Set FEATURE_LIVE_ACTIVITY in deployment/.env}
+      FEATURE_AUDIO_BRIEF: ${FEATURE_AUDIO_BRIEF:?Set FEATURE_AUDIO_BRIEF in deployment/.env}
+      FEATURE_TRUST_REPORT: ${FEATURE_TRUST_REPORT:?Set FEATURE_TRUST_REPORT in deployment/.env}
+      FEATURE_QR_HANDOFF: ${FEATURE_QR_HANDOFF:?Set FEATURE_QR_HANDOFF in deployment/.env}
+      FEATURE_MCP: ${FEATURE_MCP:?Set FEATURE_MCP in deployment/.env}
+      FEATURE_WHATSAPP_INTAKE: ${FEATURE_WHATSAPP_INTAKE:?Set FEATURE_WHATSAPP_INTAKE in deployment/.env}
     healthcheck:
       test:
         [

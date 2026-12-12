@@ -133,6 +133,21 @@ export function getConfig() {
   return sendJson<{ features: FeatureFlags }>("/api/config", "GET");
 }
 
+export type McpToken = { id: string; created_at: string };
+export type McpTokenIssued = { token: string; id: string; created_at: string };
+
+export function listMcpTokens() {
+  return sendJson<{ tokens: McpToken[] }>("/api/mcp/tokens", "GET");
+}
+
+export function issueMcpToken() {
+  return sendJson<McpTokenIssued>("/api/mcp/tokens", "POST");
+}
+
+export function revokeMcpToken(id: string) {
+  return sendJson<{ revoked: boolean }>(`/api/mcp/tokens/${encodeURIComponent(id)}/revoke`, "POST");
+}
+
 export type HandoffLink = { url: string; expires_at: string };
 export type HandoffStatus = { received: boolean; text?: string; expires_at?: string };
 

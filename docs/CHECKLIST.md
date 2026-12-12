@@ -171,16 +171,16 @@ Flag: `FEATURE_QR_HANDOFF`. ENHANCEMENTS.md E4. `PUBLIC_URL` is `https://demo.de
 
 Flag: `FEATURE_MCP`. ENHANCEMENTS.md E5. If desktop clients are unreliable, the MCP Inspector demo is enough, and `/connect` still shows the endpoint and the token.
 
-- [ ] **X5.1.** The official MCP Python SDK is pinned, mounted at `/mcp` with streamable HTTP, and the version is in DECISIONS.md. Tool handlers call the existing service functions.
-- [ ] **X5.2.** `mcp_tokens` stores a hash, the sandbox, `created_at`, and `revoked_at`. At most three active tokens per sandbox. No token is 401. Revoke takes effect on the next call. The token is shown once.
-- [ ] **X5.3.** The tools are `list_upcoming_sessions`, `get_client_summary`, and `get_prep_brief`. They are read-only, scoped to the token's sandbox, and their descriptions state the guardrails. They never return drafts, unsigned notes, images, audio, or the raw written or dictated text. `get_prep_brief` returns the latest validated brief, or creates one, and passes the same validators as the web app.
-- [ ] **X5.4.** Only `get_prep_brief` can spend a model call, and that call counts toward the session limit. The activity drawer says "Called via MCP: get_prep_brief".
-- [ ] **X5.5.** `/connect` shows the endpoint, Generate access token, copy-paste client snippets, and one line on what the server cannot do.
-- [ ] **X5.6.** Wellknown metadata follows Wellknown's own format. No invented manifest. The steps are in DECISIONS.md. A recorded Inspector or desktop-client run asks for tomorrow's sessions and a brief for the first one.
+- [x] **X5.1.** The official MCP Python SDK is pinned, mounted at `/mcp` with streamable HTTP, and the version is in DECISIONS.md. Tool handlers call the existing service functions.
+- [x] **X5.2.** `mcp_tokens` stores a hash, the sandbox, `created_at`, and `revoked_at`. At most three active tokens per sandbox. No token is 401. Revoke takes effect on the next call. The token is shown once.
+- [x] **X5.3.** The tools are `list_upcoming_sessions`, `get_client_summary`, and `get_prep_brief`. They are read-only, scoped to the token's sandbox, and their descriptions state the guardrails. They never return drafts, unsigned notes, images, audio, or the raw written or dictated text. `get_prep_brief` returns the latest validated brief, or creates one, and passes the same validators as the web app.
+- [x] **X5.4.** Only `get_prep_brief` can spend a model call, and that call counts toward the session limit. The activity drawer says "Called via MCP: get_prep_brief".
+- [x] **X5.5.** `/connect` shows the endpoint, Generate access token, copy-paste client snippets, and one line on what the server cannot do.
+- [x] **X5.6.** Wellknown metadata follows Wellknown's own format. No invented manifest. The steps are in DECISIONS.md. A recorded Inspector or desktop-client run asks for tomorrow's sessions and a brief for the first one.
 
 ## Phase X6 — Simulated WhatsApp intake
 
-Flag: `FEATURE_WHATSAPP_INTAKE`. ENHANCEMENTS.md E6. Nothing is sent on real WhatsApp. If time is short, ship suggested messages only, and still test the clinical and crisis replies with typed text.
+Cut on 12 Dec 2026. This will not be built. `FEATURE_WHATSAPP_INTAKE` stays off, and the remaining time goes to testing what has shipped. A check that needs this flag is not applicable. ENHANCEMENTS.md E6 stays as the unused spec.
 
 - [ ] **X6.1.** `intake_conversations`, `intake_messages`, and `booking_requests` match ENHANCEMENTS.md. A booking request is not an appointment. Only Approve creates the appointment and shows it on the schedule. Decline stores a reason.
 - [ ] **X6.2.** Offered slots are weekdays 08:00–17:00, 50 minutes, with 10 minutes between them, and they do not overlap an existing appointment. At most three slots are offered.

@@ -3,6 +3,7 @@
 import { LoaderCircle, PanelRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAgentActivity } from "@/components/AgentActivity";
+import { ConnectLink } from "@/components/ConnectDesk";
 import { TrustLink } from "@/components/TrustBoard";
 import type { AgentRun } from "@/lib/api";
 
@@ -58,6 +59,7 @@ export function PracticeFrame({ children }: { children: ReactNode }) {
           <img src="/brand/marginalia-lockup.svg" alt="Marginalia" height={36} />
         </a>
         <div className="header-actions">
+          <ConnectLink />
           <TrustLink />
           <button
             type="button"

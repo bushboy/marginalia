@@ -978,6 +978,57 @@ a {
   max-width: 40rem;
 }
 
+.connect-block {
+  margin: 0 0 var(--space-8);
+  max-width: 40rem;
+}
+
+.connect-block h2 {
+  margin: 0 0 var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 28px;
+}
+
+.connect-url,
+.connect-token {
+  margin: 0 0 var(--space-4);
+  word-break: break-all;
+}
+
+.connect-secret {
+  margin-top: var(--space-4);
+}
+
+.connect-tokens {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+}
+
+.connect-tokens li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-2);
+}
+
+.connect pre {
+  white-space: pre-wrap;
+  background: var(--paper-raised);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+
+.connect-inspector {
+  margin: 0 0 var(--space-4);
+  color: var(--ink-muted);
+}
+
 .trust-meta {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
