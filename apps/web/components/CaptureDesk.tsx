@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { notifyAgentStart, useAgentActivity } from "@/components/AgentActivity";
 import { draftNote, ensureSession, extractNote, getSchedule, transcribeRecap, type ScheduleRow } from "@/lib/api";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -106,8 +107,22 @@ function markedText(value: string) {
   );
 }
 
+function liveLine(live: boolean, active: boolean, kind: string, running: { kind: string; summary: string } | null, idle: string, liveDefault: string) {
+  if (!active) {
+    return "";
+  }
+  if (!live) {
+    return idle;
+  }
+  if (running?.kind === kind) {
+    return running.summary;
+  }
+  return liveDefault;
+}
+
 export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
   const router = useRouter();
+  const activity = useAgentActivity();
   const [note, setNote] = useState<NoteState>(emptyNote);
   const [voice, setVoice] = useState<VoiceState>(emptyVoice);
   const [drafting, setDrafting] = useState(false);
@@ -271,6 +286,7 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
       return;
     }
     setNote((current) => ({ ...current, busy: true, error: "", confirmed: false, fallback: false }));
+    notifyAgentStart();
     try {
       const result = await extractNote(note.file);
       setNote((current) => ({
@@ -300,6 +316,7 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
       confirmed: false,
       fallback: false,
     }));
+    notifyAgentStart();
     try {
       const result = await transcribeRecap(voice.file);
       setVoice((current) => ({
@@ -438,6 +455,7 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
     }
     setDrafting(true);
     setDraftError("");
+    notifyAgentStart();
     try {
       const created = await draftNote({
         appointment_id: appointmentId,
@@ -552,7 +570,14 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
           ) : null}
           {note.error ? <p className="form-error">{note.error}</p> : null}
           <p className="confirm-state" aria-live="polite">
-            {note.busy ? "Reading the handwritten note." : ""}
+            {liveLine(
+              activity.live,
+              note.busy,
+              "extract",
+              activity.running,
+              "Reading the handwritten note.",
+              "Reading handwriting…",
+            )}
           </p>
           <button
             type="button"
@@ -652,7 +677,11 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
           {voice.file && !voice.sample && !voice.typed ? <p className="file-name">{voice.file.name}</p> : null}
           {!voice.file && !voice.typed ? <p className="empty-source">No voice file selected yet.</p> : null}
           <p className="confirm-state" aria-live="polite">
-            {voice.recording ? `Recording ${clock}. The limit is 3 minutes.` : "Recording stops at 3 minutes."}
+            {activity.live && voice.busy
+              ? liveLine(true, true, "transcribe", activity.running, "", "Transcribing dictation…")
+              : voice.recording
+                ? `Recording ${clock}. The limit is 3 minutes.`
+                : "Recording stops at 3 minutes."}
           </p>
           {voice.typed ? (
             <label className="field-label" htmlFor="voice-type">
@@ -759,7 +788,14 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
           )}
           {draftError ? <p className="form-error">{draftError}</p> : null}
           <p className="confirm-state" aria-live="polite">
-            {drafting ? "Drafting the note from the two confirmed readings." : ""}
+            {liveLine(
+              activity.live,
+              drafting,
+              "draft",
+              activity.running,
+              "Drafting the note from the two confirmed readings.",
+              "Drafting from 2 sources…",
+            )}
           </p>
           <button type="button" className="button secondary" onClick={() => setStep(3)}>
             Back

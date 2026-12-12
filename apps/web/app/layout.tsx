@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Caveat, Fraunces, Inter } from "next/font/google";
+import { AgentActivity } from "@/components/AgentActivity";
 import { DemoBanner } from "@/components/DemoBanner";
+import { FeatureFlags } from "@/components/FeatureFlags";
 import { PracticeFrame } from "@/components/PracticeFrame";
 import "../styles/tokens.css";
 import "./globals.css";
@@ -37,7 +39,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body>
         <DemoBanner />
-        <PracticeFrame>{children}</PracticeFrame>
+        <FeatureFlags>
+          <AgentActivity>
+            <PracticeFrame>{children}</PracticeFrame>
+          </AgentActivity>
+        </FeatureFlags>
       </body>
     </html>
   );

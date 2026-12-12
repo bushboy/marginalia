@@ -6,6 +6,8 @@ from fastapi.responses import JSONResponse
 
 from app import fallbacks, llm
 from app.cookies import attach_session
+from app.runs import Run
+from app.settings import settings
 from app.store import claim_model_call, ensure_session, record_run
 
 router = APIRouter()
@@ -66,6 +68,96 @@ def _with_session(session_id: str, content: dict, status: int = 200) -> JSONResp
     return attach_session(JSONResponse(status_code=status, content=content), session_id)
 
 
+LIVE_COPY = {
+    "extract_written_note": ("Reading handwriting…", "Read the handwritten note."),
+    "transcribe_dictation": ("Transcribing dictation…", "Transcribed the voice recap."),
+}
+
+
+def _run_live(
+    cookie: str | None,
+    kind: str,
+    tool: str,
+    summary: str,
+    data: bytes,
+    mime: str,
+    result_key: str,
+    prompt_name: str,
+    reader,
+) -> JSONResponse:
+    session_id = ensure_session(cookie)
+    saved = fallbacks.lookup(data)
+    running, done = LIVE_COPY.get(tool, (summary, summary))
+    run = Run(session_id, kind)
+
+    def respond(status: str, payload: dict | None, error: str | None, http_status: int = 200) -> JSONResponse:
+        run_id = run.finish(
+            status,
+            error=error,
+            dropped_items=0,
+        )
+        if payload is None:
+            body = {
+                "error": {
+                    "code": "rate_limited" if status == "rate_limited" else (
+                        "model_unconfigured" if error == "Model is not configured." else "model_unavailable"
+                    ),
+                    "message": {
+                        "rate_limited": "This demo session has used its model calls. Start a fresh browser window to continue.",
+                        "model_unconfigured": "Add a Gemini key to read a new file. The samples still run without one.",
+                    }.get(
+                        "rate_limited" if status == "rate_limited" else (
+                            "model_unconfigured" if error == "Model is not configured." else "model_unavailable"
+                        ),
+                        "The model could not read that file. Try the sample, or type the text instead.",
+                    ),
+                },
+                "run_id": run_id,
+            }
+            return _with_session(session_id, body, status=http_status)
+        body = {"run_id": run_id, "from_fallback": status == "fallback", **payload}
+        return _with_session(session_id, body)
+
+    try:
+        if llm.model_configured():
+            if not claim_model_call(session_id):
+                with run.step(tool, "Model call limit reached."):
+                    pass
+                return respond("rate_limited", None, "This demo session has used its model calls.", 429)
+            outcome: tuple[str, dict | None, str | None] = ("error", None, None)
+            with run.step(tool, running, done=done) as current:
+                try:
+                    text = reader((PROMPTS / prompt_name).read_text(encoding="utf-8"), data, mime)
+                except llm.ModelError as exc:
+                    if saved and result_key in saved:
+                        current.summary = done
+                        outcome = ("fallback", {result_key: saved[result_key]}, str(exc))
+                    else:
+                        current.summary = "The model call failed."
+                        current.status = "error"
+                        outcome = ("error", None, str(exc))
+                else:
+                    outcome = ("ok", {result_key: text}, None)
+            status, payload, error = outcome
+            if status == "error":
+                return respond("error", None, error, 503)
+            return respond(status, payload, error)
+        with run.step(tool, running, done=done) as current:
+            if saved and result_key in saved:
+                outcome = ("fallback", {result_key: saved[result_key]}, None)
+            else:
+                current.summary = "No model is configured."
+                current.status = "error"
+                outcome = ("error", None, "Model is not configured.")
+        status, payload, error = outcome
+        if status == "error":
+            return respond("error", None, error, 503)
+        return respond(status, payload, error)
+    except Exception as exc:
+        run.finish("error", error=str(exc))
+        raise
+
+
 def _run(
     cookie: str | None,
     kind: str,
@@ -77,6 +169,18 @@ def _run(
     prompt_name: str,
     reader,
 ) -> JSONResponse:
+    if settings.feature_live_activity:
+        return _run_live(
+            cookie,
+            kind,
+            tool,
+            summary,
+            data,
+            mime,
+            result_key,
+            prompt_name,
+            reader,
+        )
     started = time.perf_counter()
     session_id = ensure_session(cookie)
     saved = fallbacks.lookup(data)

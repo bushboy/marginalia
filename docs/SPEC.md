@@ -548,6 +548,10 @@ AGENT_API_URL=https://your-agent.onrender.com   # used by next.config rewrites
 
 **Never cut:** signing and lock, the database trigger, validators, the decision panel, the prep brief, the activity panel, dictation (the sample clip at minimum), the sample buttons, and the per-visitor sandbox.
 
+### 13.4 Enhancements
+
+`docs/ENHANCEMENTS.md` is the spec for the work after A–G. The checklist is the order of work. Those items are phases X0–X6 and they sit before Phase H. The enhancement spec's own ids are E1–E6; E is already the prep-brief phase here. The instruction in that spec to wait for §13.2 is set aside. The public demo for proof and for QR codes is `https://demo.delegant.co.za`. Each enhancement stays behind its flag and can be switched off. Feature freeze remains Saturday 22:00 SAST.
+
 ---
 
 ## 14. Testing
@@ -560,7 +564,7 @@ AGENT_API_URL=https://your-agent.onrender.com   # used by next.config rewrites
 - **Prompt tests:** PROMPTS.md tests 1–12, run against the real model. Tests 3, 4, 5 and 10 must pass before Saturday evening.
 - **Manual demo script:**
   1. Open the URL in incognito.
-  2. Click *Try with sample note*.
+  2. On today's Client T. row, click *Capture note*. The sample note is already loaded.
   3. Confirm the text, then play the sample dictation and confirm it.
   4. Create the draft and see the conflict.
   5. Choose a version, then sign.

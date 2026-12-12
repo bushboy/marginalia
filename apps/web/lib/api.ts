@@ -111,6 +111,28 @@ async function sendJson<T>(path: string, method: string, body?: unknown): Promis
   return payload;
 }
 
+export type FeatureFlags = {
+  live_activity: boolean;
+  audio_brief: boolean;
+  trust_report: boolean;
+  qr_handoff: boolean;
+  mcp: boolean;
+  whatsapp_intake: boolean;
+};
+
+export const featuresOff: FeatureFlags = {
+  live_activity: false,
+  audio_brief: false,
+  trust_report: false,
+  qr_handoff: false,
+  mcp: false,
+  whatsapp_intake: false,
+};
+
+export function getConfig() {
+  return sendJson<{ features: FeatureFlags }>("/api/config", "GET");
+}
+
 export function openSession() {
   return sendJson<{ session_id: string; seeded: boolean }>("/api/session", "POST");
 }
@@ -218,7 +240,23 @@ export function createPrepBrief(appointmentId: string) {
   return sendJson<PrepBriefRecord>(`/api/appointments/${appointmentId}/prep-brief`, "POST");
 }
 
-export type AgentStep = { tool: string; summary: string; ms: number };
+export type BriefAudio = {
+  script: string;
+  audio_url: string | null;
+};
+
+export function createBriefAudio(briefId: string) {
+  return sendJson<BriefAudio>(`/api/prep-briefs/${briefId}/audio`, "POST");
+}
+
+export type AgentStep = {
+  tool: string;
+  summary: string;
+  ms?: number | null;
+  status?: "running" | "ok" | "error";
+  started_at?: string;
+  dropped?: number;
+};
 
 export type AgentRun = {
   id: string;
@@ -262,8 +300,17 @@ export type Timeline = {
   entries: TimelineEntry[];
 };
 
-export function getAgentRuns(limit = 20) {
-  return sendJson<AgentRun[]>(`/api/agent-runs?limit=${limit}`, "GET");
+export function getAgentRuns(limitOrOptions: number | { limit?: number; active?: boolean; since?: string } = 20) {
+  const options = typeof limitOrOptions === "number" ? { limit: limitOrOptions } : limitOrOptions;
+  const params = new URLSearchParams();
+  params.set("limit", String(options.limit ?? 20));
+  if (options.active) {
+    params.set("active", "1");
+  }
+  if (options.since) {
+    params.set("since", options.since);
+  }
+  return sendJson<AgentRun[]>(`/api/agent-runs?${params}`, "GET");
 }
 
 export function getTimeline(clientId: string) {

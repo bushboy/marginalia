@@ -13,6 +13,7 @@ from psycopg.types.json import Json
 from app import llm
 from app.cookies import attach_session
 from app.seed import PRACTICE_TZ
+from app.runs import Run
 from app.settings import settings
 from app.store import claim_model_call, open_session, record_run
 from app.validators import validate_brief
@@ -157,7 +158,16 @@ def _model_input(appointment: dict, history: dict) -> dict:
 
 
 def _store_brief(session_id: str, appointment_id: str, brief: dict, dropped: int) -> str:
+    from app.audio_cache import drop
+
     with _connect() as conn:
+        previous = conn.execute(
+            """
+            select id::text from prep_briefs
+            where demo_session_id = %s and appointment_id = %s
+            """,
+            (session_id, appointment_id),
+        ).fetchall()
         row = conn.execute(
             """
             insert into prep_briefs (
@@ -168,7 +178,9 @@ def _store_brief(session_id: str, appointment_id: str, brief: dict, dropped: int
             """,
             (session_id, appointment_id, Json(brief), dropped, settings.llm_model),
         ).fetchone()
-        return row[0]
+    for (old_id,) in previous:
+        drop(old_id)
+    return row[0]
 
 
 def _latest_brief(session_id: str, appointment_id: str) -> dict | None:
@@ -215,6 +227,124 @@ def _removed(count: int) -> str:
     return f"Validated citations, removed {count} {noun}."
 
 
+def _citation_count(value) -> int:
+    count = 0
+    if isinstance(value, dict):
+        ids = value.get("source_note_ids")
+        if isinstance(ids, list):
+            count += sum(isinstance(item, str) for item in ids)
+        if isinstance(value.get("assigned_in_note_id"), str):
+            count += 1
+        if isinstance(value.get("source_note_id"), str):
+            count += 1
+        for key, child in value.items():
+            if key in {"source_note_ids", "assigned_in_note_id", "source_note_id"}:
+                continue
+            count += _citation_count(child)
+    elif isinstance(value, list):
+        count += sum(_citation_count(item) for item in value)
+    return count
+
+
+async def _prep_live(appointment_id: str, mg_session: str | None) -> JSONResponse:
+    session_id, _seeded = await asyncio.to_thread(open_session, mg_session)
+    appointment = await asyncio.to_thread(_appointment, session_id, appointment_id)
+    if appointment is None:
+        return attach_session(
+            _error(404, "not_found", "That session is not in this practice."),
+            session_id,
+        )
+    run = Run(session_id, "prep")
+    try:
+        with run.step("get_schedule", "Reading the session…") as current:
+            current.summary = f"Read session {appointment['session_number']} for {appointment['alias']}"
+        with run.step("get_client_history", "Reading the signed notes…") as current:
+            history = await asyncio.to_thread(get_client_history, session_id, appointment["client_id"])
+            if history is None:
+                current.status = "error"
+                current.summary = "That client is not in this practice."
+            else:
+                note_count = len(history["notes"])
+                note_word = "note" if note_count == 1 else "notes"
+                current.summary = f"Read {note_count} signed {note_word} for {appointment['alias']}"
+        if history is None:
+            run.finish("error", error="That client is not in this practice.")
+            return attach_session(
+                _error(404, "not_found", "That client is not in this practice."),
+                session_id,
+            )
+        if not llm.model_configured():
+            with run.step("build_prep_brief", "No model is configured.") as current:
+                current.status = "error"
+            run.finish("error", error="Model is not configured.")
+            return attach_session(
+                _error(503, "model_unconfigured", "Add a Gemini key to prepare a brief."),
+                session_id,
+            )
+        if not await asyncio.to_thread(claim_model_call, session_id):
+            with run.step("build_prep_brief", "Model call limit reached."):
+                pass
+            run_id = run.finish("rate_limited", error="This demo session has used its model calls.")
+            return attach_session(
+                _error(
+                    429,
+                    "rate_limited",
+                    "This demo session has used its model calls. Start a fresh browser window to continue.",
+                    run_id=run_id,
+                ),
+                session_id,
+            )
+        raw = None
+        failure: llm.ModelError | None = None
+        with run.step(
+            "build_prep_brief",
+            "Drafting the prep brief…",
+            done="Drafted a prep brief from the signed notes.",
+        ) as current:
+            try:
+                raw = await asyncio.to_thread(
+                    llm.generate_json,
+                    PREP_PROMPT,
+                    _model_input(appointment, history),
+                    PREP_SCHEMA,
+                )
+            except llm.ModelError as exc:
+                failure = exc
+                current.summary = "The model call failed."
+                current.status = "error"
+        if failure or raw is None:
+            message = str(failure) if failure else "The model could not prepare the brief."
+            if "quota" not in message:
+                message = "The model could not prepare the brief. Try again in a moment."
+            run_id = run.finish("error", error=str(failure) if failure else message)
+            return attach_session(
+                _error(503, "model_unavailable", message, run_id=run_id),
+                session_id,
+            )
+        citations = _citation_count(raw)
+        with run.step(
+            "validate_prep_brief",
+            f"Validating {citations} citations…",
+            done="",
+        ) as current:
+            goal_ids = {
+                goal["id"] for goal in history["client"]["goals"] if isinstance(goal, dict) and "id" in goal
+            }
+            brief, dropped = validate_brief(raw, history["notes"], goal_ids)
+            current.summary = _removed(dropped)
+            current.dropped = dropped
+        brief_id = await asyncio.to_thread(_store_brief, session_id, appointment_id, brief, dropped)
+        run_id = run.finish("ok", dropped_items=dropped)
+        stored = {"id": brief_id, "brief": brief, "dropped_items": dropped}
+        return attach_session(
+            JSONResponse(_public(appointment, history, stored, run_id)),
+            session_id,
+        )
+    except Exception as exc:
+        run.finish("error", error=str(exc))
+        raise
+
+
 @router.get("/api/appointments/{appointment_id}/prep-brief")
 async def read_prep_brief(
     appointment_id: str,
@@ -245,6 +375,8 @@ async def create_prep_brief(
     appointment_id: str,
     mg_session: Annotated[str | None, Cookie()] = None,
 ) -> JSONResponse:
+    if settings.feature_live_activity:
+        return await _prep_live(appointment_id, mg_session)
     session_id, _seeded = await asyncio.to_thread(open_session, mg_session)
     started = time.perf_counter()
     appointment = await asyncio.to_thread(_appointment, session_id, appointment_id)

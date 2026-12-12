@@ -12,6 +12,7 @@ from psycopg.types.json import Json
 from app import fallbacks, llm
 from app.cookies import attach_session
 from app.seed import PRACTICE_TZ
+from app.runs import Run
 from app.settings import settings
 from app.store import claim_model_call, open_session, record_run
 from app.validators import unresolved_questions, validate_decisions, validate_draft, validate_sections
@@ -210,6 +211,149 @@ def _add_amendment(note_id: str, body: str, reason: str) -> dict:
     }
 
 
+def _quote_count(raw: dict) -> int:
+    count = 0
+    for flag in raw.get("practitioner_flags") or []:
+        if isinstance(flag, dict) and isinstance(flag.get("quote"), str) and flag["quote"].strip():
+            count += 1
+    for item in raw.get("open_questions") or []:
+        if not isinstance(item, dict):
+            continue
+        for key in ("written_quote", "dictation_quote"):
+            quote = item.get(key)
+            if isinstance(quote, str) and quote.strip():
+                count += 1
+    return count
+
+
+def _citation_count(raw: dict) -> int:
+    goals = [item for item in (raw.get("goals_touched") or []) if isinstance(item, str)]
+    flags = [item for item in (raw.get("practitioner_flags") or []) if isinstance(item, dict)]
+    return len(goals) + len(flags)
+
+
+def _counted(verb: str, count: int, singular: str, plural: str) -> str:
+    noun = singular if count == 1 else plural
+    return f"{verb} {count} {noun}"
+
+
+async def _draft_live(
+    session_id: str,
+    appointment: dict,
+    note_format: str,
+    written: str,
+    dictation: str,
+    saved: dict | None,
+) -> JSONResponse:
+    run = Run(session_id, "draft")
+    goal_ids = {goal["id"] for goal in appointment["goals"] if isinstance(goal, dict) and "id" in goal}
+    sources = {"written": written, "dictation": dictation}
+
+    async def store(raw: dict, status: str, reason: str | None) -> JSONResponse:
+        quotes = _quote_count(raw)
+        citations = _citation_count(raw)
+        with run.step(
+            "check_quotes",
+            f"{_counted('Checking', quotes, 'quote', 'quotes')} against sources…",
+            done=f"{_counted('Checked', quotes, 'quote', 'quotes')} against sources.",
+        ):
+            pass
+        with run.step(
+            "validate_citations",
+            f"{_counted('Validating', citations, 'citation', 'citations')}…",
+            done=f"{_counted('Validated', citations, 'citation', 'citations')}.",
+        ) as current:
+            draft, dropped = validate_draft(
+                raw,
+                note_format=note_format,
+                written=written,
+                dictation=dictation,
+                goal_ids=goal_ids,
+            )
+            current.dropped = dropped
+        note_id = await asyncio.to_thread(_insert_draft, session_id, appointment, sources, draft)
+        run_id = run.finish(status, error=reason, dropped_items=dropped)
+        note = await asyncio.to_thread(_load_note, session_id, note_id)
+        note["run_id"] = run_id
+        note["dropped_items"] = dropped
+        note["from_fallback"] = status == "fallback"
+        return attach_session(JSONResponse(note), session_id)
+
+    try:
+        if not llm.model_configured():
+            if saved:
+                with run.step(
+                    "draft_note",
+                    "Drafting from 2 sources…",
+                    done="Used the saved example because the live model was unavailable.",
+                ):
+                    pass
+                return await store(saved, "fallback", "Model is not configured.")
+            with run.step("draft_note", "No model is configured.") as current:
+                current.status = "error"
+            run.finish("error", error="Model is not configured.")
+            return attach_session(
+                _error(503, "model_unconfigured", "Add a Gemini key to draft a note."),
+                session_id,
+            )
+        if not await asyncio.to_thread(claim_model_call, session_id):
+            with run.step("draft_note", "Model call limit reached."):
+                pass
+            run_id = run.finish("rate_limited", error="This demo session has used its model calls.")
+            return attach_session(
+                _error(
+                    429,
+                    "rate_limited",
+                    "This demo session has used its model calls. Start a fresh browser window to continue.",
+                    run_id=run_id,
+                ),
+                session_id,
+            )
+
+        model_input = {
+            "format": note_format,
+            "session": {
+                "date": appointment["session_date"].isoformat(),
+                "session_number": appointment["session_number"],
+                "duration_min": appointment["duration_min"],
+                "modality": "in-person",
+            },
+            "client": {"alias": appointment["alias"], "goals": appointment["goals"]},
+            "sources": sources,
+        }
+        raw = None
+        failure: llm.ModelError | None = None
+        with run.step(
+            "draft_note",
+            "Drafting from 2 sources…",
+            done="Drafted a note from the two confirmed sources.",
+        ) as current:
+            try:
+                raw = await asyncio.to_thread(llm.generate_json, DRAFT_PROMPT, model_input, DRAFT_SCHEMA)
+            except llm.ModelError as exc:
+                failure = exc
+                if saved:
+                    current.summary = "Used the saved example because the live model was unavailable."
+                else:
+                    current.summary = "The model call failed."
+                    current.status = "error"
+        if failure and not saved:
+            message = str(failure)
+            if "quota" not in message:
+                message = "The model could not draft the note. Try again in a moment."
+            run_id = run.finish("error", error=str(failure))
+            return attach_session(
+                _error(503, "model_unavailable", message, run_id=run_id),
+                session_id,
+            )
+        if failure and saved:
+            return await store(saved, "fallback", str(failure))
+        return await store(raw or {}, "ok", None)
+    except Exception as exc:
+        run.finish("error", error=str(exc))
+        raise
+
+
 @router.post("/api/notes/draft")
 async def create_draft(
     request: Request,
@@ -241,6 +385,8 @@ async def create_draft(
             session_id,
         )
     saved = fallbacks.lookup_texts(written, dictation)
+    if settings.feature_live_activity:
+        return await _draft_live(session_id, appointment, note_format, written, dictation, saved)
 
     async def serve_saved(reason: str, ms: int) -> JSONResponse:
         goal_ids = {goal["id"] for goal in appointment["goals"] if isinstance(goal, dict) and "id" in goal}

@@ -1,11 +1,12 @@
 "use client";
 
-import { PanelRight } from "lucide-react";
+import { LoaderCircle, PanelRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
-import { ensureSession, getAgentRuns, type AgentRun } from "@/lib/api";
+import { useAgentActivity } from "@/components/AgentActivity";
+import type { AgentRun } from "@/lib/api";
 
-function duration(ms: number | null) {
-  if (ms === null) {
+function duration(ms: number | null | undefined) {
+  if (ms === null || ms === undefined) {
     return "";
   }
   if (ms < 1000) {
@@ -19,10 +20,21 @@ function droppedLine(count: number) {
   return `${count} uncited ${noun} removed`;
 }
 
+function headline(run: AgentRun) {
+  if (run.status === "running") {
+    return run.steps.find((step) => step.status === "running")?.summary || run.steps[0]?.summary || run.kind;
+  }
+  return run.steps[0]?.summary || run.kind;
+}
+
+function runHasStepDrops(run: AgentRun) {
+  return run.steps.some((step) => (step.dropped ?? 0) > 0);
+}
+
 export function PracticeFrame({ children }: { children: ReactNode }) {
   const [override, setOverride] = useState<"open" | "closed" | null>(null);
   const [wide, setWide] = useState(true);
-  const [runs, setRuns] = useState<AgentRun[]>([]);
+  const { runs, live } = useAgentActivity();
 
   useEffect(() => {
     const query = window.matchMedia("(min-width: 960px)");
@@ -30,29 +42,6 @@ export function PracticeFrame({ children }: { children: ReactNode }) {
     apply();
     query.addEventListener("change", apply);
     return () => query.removeEventListener("change", apply);
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    async function load() {
-      try {
-        await ensureSession();
-        const next = await getAgentRuns();
-        if (!cancelled) {
-          setRuns(next);
-        }
-      } catch {
-        if (!cancelled) {
-          setRuns([]);
-        }
-      }
-    }
-    void load();
-    const timer = window.setInterval(() => void load(), 5000);
-    return () => {
-      cancelled = true;
-      window.clearInterval(timer);
-    };
   }, []);
 
   const open = override === "open" || (override !== "closed" && wide);
@@ -87,22 +76,33 @@ export function PracticeFrame({ children }: { children: ReactNode }) {
               <ul className="run-list">
                 {runs.map((run) => (
                   <li key={run.id}>
-                    <details>
+                    <details
+                      key={`${run.id}-${run.status === "running" ? "live" : "done"}`}
+                      {...(run.status === "running" ? { open: true } : {})}
+                    >
                       <summary>
-                        {run.steps[0]?.summary || run.kind}
-                        {run.duration_ms !== null ? ` · ${duration(run.duration_ms)}` : ""}
+                        {headline(run)}
+                        {run.status !== "running" && run.duration_ms !== null ? ` · ${duration(run.duration_ms)}` : ""}
                       </summary>
                       <ul>
                         {run.steps.map((step, index) => (
                           <li key={`${run.id}-${index}`}>
-                            <span className="run-tool">{step.tool}</span>
-                            <span>{duration(step.ms)}</span>
+                            <span className="run-tool">
+                              {live && step.status === "running" ? (
+                                <LoaderCircle className="spin" size={16} strokeWidth={1.5} aria-hidden="true" />
+                              ) : null}
+                              {step.tool}
+                            </span>
+                            <span>{step.status === "running" ? "" : duration(step.ms)}</span>
                             <p>{step.summary}</p>
+                            {step.dropped ? <p className="dropped-line">{droppedLine(step.dropped)}</p> : null}
                           </li>
                         ))}
                       </ul>
                     </details>
-                    {run.dropped_items > 0 ? <p className="dropped-line">{droppedLine(run.dropped_items)}</p> : null}
+                    {run.dropped_items > 0 && !runHasStepDrops(run) ? (
+                      <p className="dropped-line">{droppedLine(run.dropped_items)}</p>
+                    ) : null}
                   </li>
                 ))}
               </ul>

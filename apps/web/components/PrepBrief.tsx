@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { notifyAgentStart, useAgentActivity } from "@/components/AgentActivity";
+import { BriefListen } from "@/components/BriefListen";
 import {
   createPrepBrief,
   getPrepBrief,
@@ -63,8 +65,10 @@ function CitedList({ items, sources }: { items: CitedItem[]; sources: PrepSource
 }
 
 export function PrepBrief({ appointmentId }: { appointmentId: string }) {
+  const activity = useAgentActivity();
   const [record, setRecord] = useState<PrepBriefRecord | null>(null);
   const [busy, setBusy] = useState(true);
+  const [creating, setCreating] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -74,7 +78,17 @@ export function PrepBrief({ appointmentId }: { appointmentId: string }) {
       setError("");
       try {
         const existing = await getPrepBrief(appointmentId);
-        const next = existing ?? (await createPrepBrief(appointmentId));
+        if (existing) {
+          if (!cancelled) {
+            setRecord(existing);
+          }
+          return;
+        }
+        if (!cancelled) {
+          setCreating(true);
+        }
+        notifyAgentStart();
+        const next = await createPrepBrief(appointmentId);
         if (!cancelled) {
           setRecord(next);
         }
@@ -85,6 +99,7 @@ export function PrepBrief({ appointmentId }: { appointmentId: string }) {
       } finally {
         if (!cancelled) {
           setBusy(false);
+          setCreating(false);
         }
       }
     }
@@ -96,13 +111,16 @@ export function PrepBrief({ appointmentId }: { appointmentId: string }) {
 
   async function regenerate() {
     setBusy(true);
+    setCreating(true);
     setError("");
+    notifyAgentStart();
     try {
       setRecord(await createPrepBrief(appointmentId));
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The brief could not be prepared.");
     } finally {
       setBusy(false);
+      setCreating(false);
     }
   }
 
@@ -122,7 +140,15 @@ export function PrepBrief({ appointmentId }: { appointmentId: string }) {
   return (
     <div className="prep-brief">
       <p className="confirm-state" aria-live="polite">
-        {busy ? "Preparing the brief from signed notes." : ""}
+        {activity.live
+          ? creating
+            ? activity.running?.kind === "prep"
+              ? activity.running.summary
+              : "Reading the session…"
+            : ""
+          : busy
+            ? "Preparing the brief from signed notes."
+            : ""}
       </p>
       {error ? <p className="form-error">{error}</p> : null}
       {record && brief ? (
@@ -130,6 +156,7 @@ export function PrepBrief({ appointmentId }: { appointmentId: string }) {
           <p className="note-status">
             {record.alias} · Session {record.session_number} · {when}
           </p>
+          <BriefListen briefId={record.id} />
           <section>
             <h2>Summary</h2>
             <p>{brief.summary.text}</p>

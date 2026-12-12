@@ -80,4 +80,18 @@ Running log. The spec wins where it speaks. Entries here are choices it did not 
 
 **Sample note starts from the appointment.** SPEC §9.1 puts "Try with sample note" in the hero. The link is labelled "Capture note" and sits on today's Client T. row, under that time and name. It still opens the capture screen with the sample loaded, where "Use the sample note" is also available. The capture screen repeats the client, session, and time. The hero keeps "Explore the practice".
 
+## 2026-12-12 — Enhancement plan
+
+**Start before the original definition of done.** `docs/ENHANCEMENTS.md` says not to start until SPEC §13.2 is true on the deployed URL. That wait is set aside. Phases A–G are in the repo, the demo has been exercised, and H and I remain open. The enhancement work is checklist phases X0–X6, before H. The enhancement spec calls them E1–E6; E is already the prep-brief phase.
+
+**Public origin.** QR codes, phone capture, and the Phase H script use `https://demo.delegant.co.za`. That is `PUBLIC_URL`.
+
+**Flags stay off until a phase is done.** Each enhancement has its own flag, default false. Switching a flag off must leave the A–G demo working. Saturday 22:00 SAST is still the feature freeze. A phase that is not working then is switched off rather than left half on.
+
+**Config shape.** `GET /api/config` returns `features` with the keys `live_activity`, `audio_brief`, `trust_report`, `qr_handoff`, `mcp`, and `whatsapp_intake`. The web app treats a missing or failed config as every flag off. `PUBLIC_URL`, the speech settings, and `CRISIS_MESSAGE` stay on the server.
+
+**Spoken brief.** The prep script is built from the validated brief, not from a new model call. A short brief is repeated until it is between 120 and 200 words, so the minute-long reading does not add facts. Practitioner flags are a count and a prompt to look at the screen. Gemini is the speech provider already configured for this app. The voice is Schedar, on `gemini-2.5-flash-preview-tts`, described as even. That model is called on the v1beta API. The service returns PCM, and ffmpeg writes the MP3. If that call is missing or fails, the browser reads the same script and the player says "Browser voice". Audio is cached in memory by brief id and is dropped when that brief is replaced.
+
+**Live activity uses one process.** `FEATURE_LIVE_ACTIVITY` publishes step changes through an in-memory queue. The agent has to run as one process so the request that does the work and `GET /api/agent-runs/stream` share that queue. The Next rewrite buffers that stream, so the web app proxies it from its own route and forwards the bytes as they arrive. A `ready` event is sent as soon as the stream opens. If it does not arrive within a second, or the browser reports two stream errors, the page polls `GET /api/agent-runs?active=1&since=` every 750 ms and shows no error. With the flag off, runs are still written once at the end and the drawer keeps its five-second refresh.
+
 **When a saved example is served.** A configured model is called first. The saved example is used when that call fails or times out and the input is the sample image, the sample audio, or those exact confirmed texts. A successful call is returned as live, including for the sample files. If no key is configured, the same three samples return the saved example without a model call, and any other input is refused. That keeps the demo usable when the key is absent. A session past `MAX_MODEL_CALLS_PER_SESSION` gets 429 and does not receive the saved example. The attempt is logged as `rate_limited`. Schedule, client, and timeline reads do not increment `model_calls`. The note screen shows "Saved example result (live model unavailable)" when the draft response came from the saved example.

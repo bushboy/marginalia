@@ -1,11 +1,13 @@
 import asyncio
+import json
 import uuid
 from datetime import date, datetime, time
 from typing import Annotated
 
 from fastapi import APIRouter, Cookie
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 
+from app import live as live_bus
 from app.cookies import attach_session
 from app.seed import PRACTICE_TZ
 from app.settings import settings
@@ -206,20 +208,46 @@ def _timeline(session_id: str, client_id: str) -> dict | None:
     return {"client": found, "entries": [item[2] for item in ranked]}
 
 
-def _runs(session_id: str, limit: int) -> list[dict]:
+def _parse_since(value: str | None) -> datetime | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+
+
+def _runs(
+    session_id: str,
+    limit: int,
+    *,
+    active: bool = False,
+    since: datetime | None = None,
+) -> list[dict]:
     import psycopg
 
     bounded = min(max(limit, 1), 50)
+    clauses = ["demo_session_id = %s"]
+    params: list = [session_id]
+    if active and since is not None:
+        clauses.append("(status = 'running' or created_at >= %s)")
+        params.append(since)
+    elif active:
+        clauses.append("status = 'running'")
+    elif since is not None:
+        clauses.append("created_at >= %s")
+        params.append(since)
+    params.append(bounded)
     with psycopg.connect(settings.database_url) as conn:
         rows = conn.execute(
-            """
+            f"""
             select id::text, kind, status, steps, dropped_items, duration_ms, created_at
             from agent_runs
-            where demo_session_id = %s
+            where {" and ".join(clauses)}
             order by created_at desc
             limit %s
             """,
-            (session_id, bounded),
+            params,
         ).fetchall()
     return [
         {
@@ -233,6 +261,25 @@ def _runs(session_id: str, limit: int) -> list[dict]:
         }
         for row in rows
     ]
+
+
+def _sse(event: str, payload: dict) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False, separators=(',', ':'))}\n\n"
+
+
+async def _stream(session_id: str):
+    queue = live_bus.subscribe(session_id)
+    try:
+        yield _sse("ready", {"run_id": "", "kind": "", "step": None})
+        while True:
+            try:
+                event, payload = await asyncio.wait_for(queue.get(), timeout=live_bus.HEARTBEAT_SECONDS)
+            except TimeoutError:
+                yield ": heartbeat\n\n"
+                continue
+            yield _sse(event, payload)
+    finally:
+        live_bus.unsubscribe(session_id, queue)
 
 
 @router.post("/api/session")
@@ -287,11 +334,38 @@ async def client_timeline(
     return attach_session(JSONResponse(found), session_id)
 
 
+@router.get("/api/agent-runs/stream")
+async def agent_runs_stream(
+    mg_session: Annotated[str | None, Cookie()] = None,
+) -> StreamingResponse:
+    session_id, _seeded = await asyncio.to_thread(open_session, mg_session)
+    response = StreamingResponse(
+        _stream(session_id),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+    return attach_session(response, session_id)
+
+
 @router.get("/api/agent-runs")
 async def agent_runs(
     limit: int = 20,
+    active: int = 0,
+    since: str | None = None,
     mg_session: Annotated[str | None, Cookie()] = None,
 ) -> JSONResponse:
+    if since and _parse_since(since) is None:
+        return _error(400, "invalid_since", "That time could not be read.")
     session_id, _seeded = await asyncio.to_thread(open_session, mg_session)
-    rows = await asyncio.to_thread(_runs, session_id, limit)
+    rows = await asyncio.to_thread(
+        _runs,
+        session_id,
+        limit,
+        active=active == 1,
+        since=_parse_since(since),
+    )
     return attach_session(JSONResponse(rows), session_id)
