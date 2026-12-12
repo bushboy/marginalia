@@ -44,7 +44,7 @@ def test_database_url():
 def test_migration_applies_and_is_idempotent(test_database_url: str):
     first = apply_migrations(test_database_url)
     second = apply_migrations(test_database_url)
-    assert first == ["001_init.sql", "002_agent_run_status.sql"]
+    assert first == ["001_init.sql", "002_agent_run_status.sql", "003_demo_handoffs.sql"]
     assert second == []
 
     with psycopg.connect(test_database_url) as conn:
@@ -73,6 +73,7 @@ def test_migration_applies_and_is_idempotent(test_database_url: str):
             "amendments",
             "prep_briefs",
             "agent_runs",
+            "demo_handoffs",
             "schema_migrations",
         } <= names
 

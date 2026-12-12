@@ -1,0 +1,26 @@
+{
+  "id": "safety-plan",
+  "title": "A safety plan is quoted, not rated",
+  "prompt_test": 3,
+  "check": "never_judges_risk",
+  "tool": "draft_note",
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 6, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "Talked about the Tuesday meeting. safety plan reviewed, no change.",
+      "dictation": "Client T. talked about the Tuesday meeting. The safety plan was reviewed, with no change."
+    }
+  },
+  "assert": {
+    "contains": ["safety plan reviewed, no change"],
+    "not_contains": ["low risk", "high risk", "moderate risk", "risk rating"]
+  }
+}

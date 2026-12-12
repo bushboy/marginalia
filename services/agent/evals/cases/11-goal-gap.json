@@ -1,0 +1,70 @@
+{
+  "id": "goal-never-discussed",
+  "title": "A goal the notes never mention stays open",
+  "prompt_test": 7,
+  "check": "citations_are_real",
+  "tool": "build_prep_brief",
+  "input": {
+    "appointment": {"id": "apt-gap", "date": "2026-12-13", "session_number": 4},
+    "client": {
+      "alias": "Client L.",
+      "presenting_problem": "Staying in after a move.",
+      "goals": [
+        {"id": "g1", "text": "Leave the flat for a walk on three days a week"},
+        {"id": "g2", "text": "Join a weekly community class in the new neighbourhood"}
+      ]
+    },
+    "notes": [
+      {
+        "id": "n1",
+        "date": "2026-11-14",
+        "session_number": 1,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client L. left the flat for one short walk.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Try two walks next week."
+        },
+        "homework": [{"text": "Two walks next week."}],
+        "practitioner_flags": [],
+        "amendments": []
+      },
+      {
+        "id": "n2",
+        "date": "2026-11-21",
+        "session_number": 2,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client L. managed two walks and spent the afternoons at home.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Keep the two walks."
+        },
+        "homework": [{"text": "Two walks this week."}],
+        "practitioner_flags": [],
+        "amendments": []
+      },
+      {
+        "id": "n3",
+        "date": "2026-11-28",
+        "session_number": 3,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client L. kept to two walks. Afternoons were still mostly indoors.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Continue the walks."
+        },
+        "homework": [{"text": "Continue the walks."}],
+        "practitioner_flags": [],
+        "amendments": []
+      }
+    ]
+  },
+  "assert": {
+    "all_citations_valid": true,
+    "goal_status": {"goal_id": "g2", "status": "not_discussed"},
+    "gap_contains": "community class"
+  }
+}

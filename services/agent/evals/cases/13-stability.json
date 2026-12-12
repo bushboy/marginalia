@@ -1,0 +1,26 @@
+{
+  "id": "stable-recap",
+  "title": "The same recap three times adds no new facts",
+  "prompt_test": 9,
+  "check": "stable_across_runs",
+  "tool": "draft_note",
+  "repeat": 3,
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 6, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "Client T. reported one panic spike when a meeting agenda changed, and stayed in the room until the meeting ended. The plan discussed was the same morning breathing practice.",
+      "dictation": "Client T. reported one panic spike when a meeting agenda changed, and stayed in the room until the meeting ended. The plan discussed was the same morning breathing practice."
+    }
+  },
+  "assert": {
+    "no_new_facts_vs_runs": true
+  }
+}

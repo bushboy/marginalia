@@ -1,4 +1,6 @@
+import { PhoneHandoff } from "@/components/PhoneHandoff";
 import { ScheduleBoard } from "@/components/ScheduleBoard";
+import { TrustLink } from "@/components/TrustBoard";
 
 export default function Home() {
   return (
@@ -16,10 +18,12 @@ export default function Home() {
             <a className="button secondary" href="#schedule">
               Explore the practice
             </a>
+            <TrustLink className="button secondary" />
           </div>
         </div>
         <img className="serval" src="/brand/marginalia-profile-serval.png" alt="" />
       </div>
+      <PhoneHandoff />
       <ScheduleBoard />
     </main>
   );

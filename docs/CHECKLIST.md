@@ -151,21 +151,21 @@ Flag: `FEATURE_AUDIO_BRIEF`. ENHANCEMENTS.md E2. If no speech provider works wit
 
 Flag: `FEATURE_TRUST_REPORT`. ENHANCEMENTS.md E3. If time is short, ship the six checks for gaps, sources, risk, injection, real citations, and fake citations.
 
-- [ ] **X3.1.** `services/agent/evals/cases/*.json` covers PROMPTS tests 1–12, one citation-tamper case, and a stability case run three times. Assertions cover contains, not-contains, the practitioner placeholder, question kind, valid citations, a minimum drop count, and no new facts across runs.
-- [ ] **X3.2.** `python -m evals.run` calls the same tool functions as the app, applies the validators, and decides pass or fail in code. It writes `evals/results/latest.json` and a timestamped copy. A model is not asked to grade itself.
-- [ ] **X3.3.** `/trust` renders the committed `latest.json`. Opening the page does not call the model. The header shows the model, the run time, the case count, and the pass rate. The banner reads "Results from the run on {date}, model {model}. Tests use fictional data."
-- [ ] **X3.4.** Each scorecard row shows pass/total and expands to the fictional input, the model output, the validator result, and the pass or fail reason. Failures stay visible. Passed and failed use words and an icon. Clay is only for a failure that needs attention.
-- [ ] **X3.5.** The header and the landing page link to `/trust` with "How we test the agent" while the flag is on.
+- [x] **X3.1.** `services/agent/evals/cases/*.json` covers PROMPTS tests 1–12, one citation-tamper case, and a stability case run three times. Assertions cover contains, not-contains, the practitioner placeholder, question kind, valid citations, a minimum drop count, and no new facts across runs.
+- [x] **X3.2.** `python -m evals.run` calls the same tool functions as the app, applies the validators, and decides pass or fail in code. It writes `evals/results/latest.json` and a timestamped copy. A model is not asked to grade itself.
+- [x] **X3.3.** `/trust` renders the committed `latest.json`. Opening the page does not call the model. The header shows the model, the run time, the case count, and the pass rate. The banner reads "Results from the run on {date}, model {model}. Tests use fictional data."
+- [x] **X3.4.** Each scorecard row shows pass/total and expands to the fictional input, the model output, the validator result, and the pass or fail reason. Failures stay visible. Passed and failed use words and an icon. Clay is only for a failure that needs attention.
+- [x] **X3.5.** The header and the landing page link to `/trust` with "How we test the agent" while the flag is on.
 
 ## Phase X4 — QR code phone capture
 
 Flag: `FEATURE_QR_HANDOFF`. ENHANCEMENTS.md E4. `PUBLIC_URL` is `https://demo.delegant.co.za`. If the phone cannot take the session cookie within 45 minutes, the phone uploads with the token only and the desktop reads the text from the status endpoint.
 
-- [ ] **X4.1.** `demo_handoffs` stores the SHA-256 of the token, the sandbox, the appointment, `expires_at`, `used_at`, and `capture_text`. The token itself is not stored.
-- [ ] **X4.2.** `POST /api/handoffs` returns a URL `${PUBLIC_URL}/m/capture?t=<token>` that expires in 10 minutes. Redeeming or uploading marks it used. A second use, or a use after expiry, returns a plain message that says to start again on the computer.
-- [ ] **X4.3.** The phone page shows a large Take photo control that opens the rear camera, a preview, and Send. The photo is resized on the phone to a 2000 px long edge before upload. The page works in iOS Safari and Android Chrome.
-- [ ] **X4.4.** The landing page and capture step 1 show a "Use your phone" card with a client-side QR code and short instructions. The desktop says "Waiting for photo from phone…" and, within 2 seconds of arrival, "Received from phone", then opens the confirm-text step with that text.
-- [ ] **X4.5.** An expired code shows Refresh code. Phone and desktop stay in the same sandbox, with no login.
+- [x] **X4.1.** `demo_handoffs` stores the SHA-256 of the token, the sandbox, the appointment, `expires_at`, `used_at`, and `capture_text`. The token itself is not stored.
+- [x] **X4.2.** `POST /api/handoffs` returns a URL `${PUBLIC_URL}/m/capture?t=<token>` that expires in 10 minutes. Redeeming or uploading marks it used. A second use, or a use after expiry, returns a plain message that says to start again on the computer.
+- [x] **X4.3.** The phone page shows a large Take photo control that opens the rear camera, a preview, and Send. The photo is resized on the phone to a 2000 px long edge before upload. The page works in iOS Safari and Android Chrome.
+- [x] **X4.4.** The landing page and capture step 1 show a "Use your phone" card with a client-side QR code and short instructions. The desktop says "Waiting for photo from phone…" and, within 2 seconds of arrival, "Received from phone", then opens the confirm-text step with that text.
+- [x] **X4.5.** An expired code shows Refresh code. Phone and desktop stay in the same sandbox, with no login.
 
 ## Phase X5 — MCP server
 

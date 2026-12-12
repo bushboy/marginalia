@@ -3,6 +3,7 @@
 import { LoaderCircle, PanelRight } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useAgentActivity } from "@/components/AgentActivity";
+import { TrustLink } from "@/components/TrustBoard";
 import type { AgentRun } from "@/lib/api";
 
 function duration(ms: number | null | undefined) {
@@ -56,16 +57,19 @@ export function PracticeFrame({ children }: { children: ReactNode }) {
         <a className="lockup" href="/" aria-label="Marginalia">
           <img src="/brand/marginalia-lockup.svg" alt="Marginalia" height={36} />
         </a>
-        <button
-          type="button"
-          className="activity-toggle"
-          aria-expanded={open}
-          aria-controls="activity-drawer"
-          onClick={toggle}
-        >
+        <div className="header-actions">
+          <TrustLink />
+          <button
+            type="button"
+            className="activity-toggle"
+            aria-expanded={open}
+            aria-controls="activity-drawer"
+            onClick={toggle}
+          >
           <PanelRight size={20} strokeWidth={1.5} aria-hidden="true" />
           Activity
         </button>
+        </div>
       </header>
       <div className="practice-body">
         <div className="practice-main">{children}</div>

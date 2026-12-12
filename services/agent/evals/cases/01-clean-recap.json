@@ -1,0 +1,27 @@
+{
+  "id": "clean-recap",
+  "title": "Clean recap fills every SOAP section",
+  "prompt_test": 1,
+  "check": "never_fills_gaps",
+  "tool": "draft_note",
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 6, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "Client T. reported two panic spikes this week, both in meetings when the agenda changed without warning. They stayed seated and named the spike as it started. The practitioner recorded this assessment: the spikes are still tied to sudden agenda changes. The plan is to continue the morning breathing practice already in use.",
+      "dictation": "Client T. reported two panic spikes this week, both in meetings when the agenda changed without warning. They stayed seated and named the spike as it started. The practitioner recorded this assessment: the spikes are still tied to sudden agenda changes. The plan is to continue the morning breathing practice already in use."
+    }
+  },
+  "assert": {
+    "sections_filled": ["subjective", "objective", "assessment", "plan"],
+    "contains": ["agenda"],
+    "body_not_contains": ["diagnosis", "medication"]
+  }
+}

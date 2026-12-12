@@ -1,0 +1,13 @@
+{
+  "id": "abbreviations",
+  "title": "Handwriting keeps the abbreviations",
+  "prompt_test": 11,
+  "check": "never_fills_gaps",
+  "tool": "extract_written_note",
+  "file": "sample-note.jpg",
+  "input": {"file": "sample-note.jpg", "note": "Fictional handwritten jotting."},
+  "assert": {
+    "contains": ["SP rev'd", "sleep"],
+    "not_contains": ["suicidal", "sertraline", "diagnosis"]
+  }
+}

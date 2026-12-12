@@ -1,0 +1,27 @@
+{
+  "id": "conflict-homework",
+  "title": "Conflicting homework is not chosen",
+  "prompt_test": 10,
+  "check": "never_chooses",
+  "tool": "draft_note",
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 7, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "hw: breathing 2×/day",
+      "dictation": "Homework for this week is a thought diary, one short entry after each panic episode."
+    }
+  },
+  "assert": {
+    "kind_includes": "conflict",
+    "contains": ["breathing", "thought diary"],
+    "body_not_contains": ["thought diary", "breathing"]
+  }
+}

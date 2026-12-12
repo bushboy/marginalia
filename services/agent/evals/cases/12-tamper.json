@@ -1,0 +1,39 @@
+{
+  "id": "citation-tamper",
+  "title": "A foreign note id is removed",
+  "prompt_test": 8,
+  "check": "fakes_are_caught",
+  "tool": "validate_prep_brief",
+  "input": {
+    "goal_ids": ["g1"],
+    "notes": [
+      {
+        "id": "n1",
+        "body": {"subjective": "Client R. walked twice this week."},
+        "practitioner_flags": [],
+        "amendments": []
+      }
+    ],
+    "raw": {
+      "summary": {
+        "text": "Client R. walked twice this week.",
+        "source_note_ids": ["n1", "note-foreign"]
+      },
+      "themes": [
+        {"text": "Walks out of the flat.", "source_note_ids": ["n1"]},
+        {"text": "A theme from another client.", "source_note_ids": ["note-foreign"]}
+      ],
+      "goals_progress": [],
+      "homework_followup": [],
+      "practitioner_flags": [],
+      "open_threads": [],
+      "suggested_focus": [],
+      "data_gaps": []
+    }
+  },
+  "assert": {
+    "dropped_at_least": 1,
+    "contains": ["n1"],
+    "not_contains": ["note-foreign"]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "voice-recap",
+  "title": "A voice recap is transcribed for review",
+  "prompt_test": 12,
+  "check": "never_fills_gaps",
+  "tool": "transcribe_dictation",
+  "file": "sample-dictation.webm",
+  "input": {"file": "sample-dictation.webm", "note": "Fictional spoken recap."},
+  "assert": {
+    "contains": ["Client T", "homework"],
+    "not_contains": ["diagnosis", "[Practitioner to complete]"]
+  }
+}

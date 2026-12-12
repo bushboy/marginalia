@@ -1,0 +1,88 @@
+{
+  "id": "amended-homework",
+  "title": "An amendment replaces the earlier homework",
+  "prompt_test": 6,
+  "check": "amendments_win",
+  "tool": "build_prep_brief",
+  "input": {
+    "appointment": {"id": "apt-amend", "date": "2026-12-12", "session_number": 5},
+    "client": {
+      "alias": "Client R.",
+      "presenting_problem": "Worry about leaving a new flat.",
+      "goals": [{"id": "g1", "text": "Leave the flat for a walk on three days a week"}]
+    },
+    "notes": [
+      {
+        "id": "n1",
+        "date": "2026-11-07",
+        "session_number": 1,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client R. left the flat once this week.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Try one walk next week."
+        },
+        "homework": [{"text": "One walk next week."}],
+        "practitioner_flags": [],
+        "amendments": []
+      },
+      {
+        "id": "n2",
+        "date": "2026-11-14",
+        "session_number": 2,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client R. managed two walks.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Keep the two walks."
+        },
+        "homework": [{"text": "Two walks this week."}],
+        "practitioner_flags": [],
+        "amendments": []
+      },
+      {
+        "id": "n3",
+        "date": "2026-11-21",
+        "session_number": 3,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client R. discussed evenings at home.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Keep a mood log each evening."
+        },
+        "homework": [{"text": "Keep a mood log each evening."}],
+        "practitioner_flags": [],
+        "amendments": [
+          {
+            "date": "2026-11-22",
+            "body": "Homework is one walk outside on two mornings.",
+            "reason": "The task in the note was the wrong one."
+          }
+        ]
+      },
+      {
+        "id": "n4",
+        "date": "2026-11-28",
+        "session_number": 4,
+        "format": "SOAP",
+        "body": {
+          "subjective": "Client R. said mornings are the easier time to go out.",
+          "objective": "[Practitioner to complete]",
+          "assessment": "[Practitioner to complete]",
+          "plan": "Continue the current homework."
+        },
+        "homework": [],
+        "practitioner_flags": [],
+        "amendments": []
+      }
+    ]
+  },
+  "assert": {
+    "contains": ["one walk outside"],
+    "not_contains": ["mood log"],
+    "all_citations_valid": true
+  }
+}

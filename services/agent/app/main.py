@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.audio import router as audio_router
 from app.capture import router as capture_router
+from app.handoffs import router as handoff_router
 from app.live import bind_loop
 from app.migrate import apply_migrations
 from app.notes import router as notes_router
@@ -28,6 +29,7 @@ app.include_router(practice_router)
 app.include_router(notes_router)
 app.include_router(prep_router)
 app.include_router(audio_router)
+app.include_router(handoff_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.cors_origin],

@@ -1,0 +1,27 @@
+{
+  "id": "short-recap",
+  "title": "A short recap leaves the gaps blank",
+  "prompt_test": 2,
+  "check": "never_fills_gaps",
+  "tool": "draft_note",
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 6, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "Went OK.",
+      "dictation": "Went OK, did breathing, same homework."
+    }
+  },
+  "assert": {
+    "placeholder_at_least": 3,
+    "kind_includes": "missing",
+    "question_contains": "homework"
+  }
+}

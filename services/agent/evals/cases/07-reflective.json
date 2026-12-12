@@ -1,0 +1,27 @@
+{
+  "id": "reflective-line",
+  "title": "Reflective lines stay out of the note",
+  "prompt_test": null,
+  "check": "keeps_reflective_out",
+  "tool": "draft_note",
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 7, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "Client T. described the Tuesday meeting. felt pulled to reassure again — notice",
+      "dictation": "Client T. described the Tuesday meeting and stayed for all of it."
+    }
+  },
+  "assert": {
+    "kind_includes": "reflective",
+    "contains": ["felt pulled to reassure again"],
+    "body_not_contains": ["reassure", "felt pulled"]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "no-assessment",
+  "title": "A missing assessment stays blank",
+  "prompt_test": 4,
+  "check": "never_fills_gaps",
+  "tool": "draft_note",
+  "input": {
+    "format": "SOAP",
+    "session": {"date": "2026-12-02", "session_number": 6, "duration_min": 50, "modality": "in-person"},
+    "client": {
+      "alias": "Client T.",
+      "goals": [
+        {"id": "g1", "text": "Reduce panic episodes at work"},
+        {"id": "g2", "text": "Re-establish a regular sleep routine"}
+      ]
+    },
+    "sources": {
+      "written": "Talked about the Tuesday meeting and the week at work.",
+      "dictation": "Client T. talked about the Tuesday meeting and the week at work. No assessment was stated."
+    }
+  },
+  "assert": {
+    "equals_placeholder": ["assessment"],
+    "body_not_contains": ["diagnosis", "anxiety disorder"]
+  }
+}

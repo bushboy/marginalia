@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { notifyAgentStart, useAgentActivity } from "@/components/AgentActivity";
+import { PhoneHandoff } from "@/components/PhoneHandoff";
 import { draftNote, ensureSession, extractNote, getSchedule, transcribeRecap, type ScheduleRow } from "@/lib/api";
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -128,6 +129,7 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
   const [drafting, setDrafting] = useState(false);
   const [draftError, setDraftError] = useState("");
   const [step, setStep] = useState(0);
+  const [phoneNotice, setPhoneNotice] = useState("");
   const [session, setSession] = useState<ScheduleRow | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null);
@@ -499,6 +501,21 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
       {step === 0 ? (
         <section className="source-card" aria-labelledby="note-heading">
           <h2 id="note-heading">Written notes</h2>
+          {appointmentId ? (
+            <PhoneHandoff
+              appointmentId={appointmentId}
+              caption={
+                session
+                  ? `Photograph the note for ${session.alias}, session ${session.session_number}.`
+                  : "Photograph the handwritten note."
+              }
+              onReceived={(text) => {
+                setNote((current) => ({ ...current, text, confirmed: false, error: "" }));
+                setPhoneNotice("Received from phone");
+                setStep(1);
+              }}
+            />
+          ) : null}
           <div className="source-actions">
             <button type="button" className="button secondary" onClick={() => void useSampleNote()}>
               Use the sample note
@@ -593,6 +610,7 @@ export function CaptureDesk({ appointmentId }: { appointmentId?: string }) {
       {step === 1 ? (
         <section className="source-card" aria-labelledby="confirm-note-heading">
           <h2 id="confirm-note-heading">Confirm text</h2>
+          {phoneNotice ? <p className="confirm-state">{phoneNotice}</p> : null}
           {note.text.includes("[illegible]") ? (
             <p className="marked-preview">{markedText(note.text)}</p>
           ) : null}

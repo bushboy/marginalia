@@ -133,6 +133,32 @@ export function getConfig() {
   return sendJson<{ features: FeatureFlags }>("/api/config", "GET");
 }
 
+export type HandoffLink = { url: string; expires_at: string };
+export type HandoffStatus = { received: boolean; text?: string; expires_at?: string };
+
+export function createHandoff(appointmentId: string, replaceToken?: string) {
+  return sendJson<HandoffLink>("/api/handoffs", "POST", {
+    appointment_id: appointmentId,
+    replace_token: replaceToken,
+  });
+}
+
+export function getHandoffStatus(appointmentId: string) {
+  return sendJson<HandoffStatus>(`/api/handoffs/status?appointment_id=${encodeURIComponent(appointmentId)}`, "GET");
+}
+
+export function sendHandoffPhoto(token: string, file: Blob) {
+  const body = new FormData();
+  body.append("image", file, "note.jpg");
+  return fetch(`/api/handoffs/${encodeURIComponent(token)}/image`, { method: "POST", body }).then(async (response) => {
+    const payload = (await response.json()) as { text?: string; error?: AgentError };
+    if (!response.ok) {
+      throw new Error(payload.error?.message || "The note could not be read. Take the photo again.");
+    }
+    return payload.text || "";
+  });
+}
+
 export function openSession() {
   return sendJson<{ session_id: string; seeded: boolean }>("/api/session", "POST");
 }
